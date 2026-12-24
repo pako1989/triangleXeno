@@ -13,7 +13,6 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 ## Prossimi miglioramenti
 
 - [ ] Far provare la nuova battaglia finale a una persona: con Eco le simulazioni la perdono, ma l'IA non usa Varco, Ripiega, Fune e Semina luce.
-- [ ] Prima battaglia più guidata, con passi che si completano facendo e non solo leggendo.
 - [ ] Battute brevi durante le battaglie, all'arrivo dei rinforzi o quando un eroe cade.
 - [ ] Rendere utili più spesso le abilità meno scelte (Fune d'aquilone, Ripiega, Contrordine).
 - [ ] Una mappa nuova con una regola tutta sua, per esempio lanterne che si spostano.
@@ -22,6 +21,12 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 - [ ] Riascoltare l'equilibrio tra musica e suoni.
 
 ## Registro
+
+### Giro 3, 24 dicembre 2026
+
+- La prima battaglia si impara facendo: sei passi, con la casella giusta che lampeggia. Si può saltare, e un test controlla che i primi passi siano davvero eseguibili.
+- La guida manda avanti Tobia: provandola con Nerea, finiva circondata al primo turno.
+- Una creatura in meno nella prima battaglia. A ogni nuovo turno la vista torna sulla compagnia.
 
 ### Giro 2, 24 dicembre 2026
 

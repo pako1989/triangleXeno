@@ -29,3 +29,13 @@ test('chi parla è in scena', () => {
     for (const [who] of n.lines || []) assert.ok(!who || [...n.left, ...n.right].includes(who), `${who} in ${id}`);
   }
 });
+
+test('la guida della prima battaglia si può davvero seguire', async () => {
+  const B = await import('../js/engine/battle.js');
+  const S = B.createBattle('terrazze', STORY.b1.party);
+  const at = ([x, y]) => y * S.w + x;
+  const [, walk, light] = MAPS.terrazze.lessons;
+  const tobia = S.units.find((u) => u.kind === 'tobia');
+  assert.ok(B.move(S, tobia, at(walk.at)), 'Tobia non arriva alla casella indicata');
+  assert.ok(B.act(S, tobia, 'accendi', at(light.at)), 'il braciere indicato non si accende');
+});

@@ -20,12 +20,19 @@ export const MAPS = {
       -- 0e 0A 0s 0e 0e 0e 0A --
       -- -- 0e 0e 0s 0e -- -- --`),
     heroes: [[3, 2], [4, 3], [2, 2], [5, 2]],
-    enemies: [['smemorato', 3, 7], ['smemorato', 6, 6], ['smemorato', 1, 6], ['ululo', 4, 8], ['smemorato', 4, 9]],
+    enemies: [['smemorato', 3, 7], ['smemorato', 6, 6], ['smemorato', 1, 6], ['ululo', 4, 8]],
     braziers: [[4, 2, true], [2, 5, false], [7, 4, false]],
     waves: [{ turn: 3, text: 'Altre sagome risalgono il sentiero!', units: [['smemorato', 3, 9], ['ululo', 6, 8]] }],
+    // Passi che si completano facendo. at: casella o personaggio da indicare; last: turno dopo il quale il passo decade.
+    lessons: [
+      { on: 'select', at: 'tobia', text: 'Tocca Tobia: è il più robusto, conviene che vada avanti lui.' },
+      { on: 'move', at: [3, 4], text: 'Le caselle azzurre sono i suoi passi. Fallo scendere accanto al braciere spento.' },
+      { on: 'accendi', at: [2, 5], last: 2, text: 'Un eroe vicino a un braciere spento può accenderlo: scegli «Accendi», poi tocca il braciere.' },
+      { on: 'end', text: 'Tieni Nerea al riparo: se cade, si perde. Quando hai finito, tocca «Fine turno».' },
+      { on: 'preview', text: 'Scegli un eroe e tocca un nemico a portata. Leggerai il danno esatto prima di colpire.' },
+      { on: 'hit', text: 'Conferma il colpo. Alla luce, le creature della bruma subiscono di più.' },
+    ],
     hints: {
-      1: 'Tocca Nerea, poi una casella azzurra per muoverla. Tocca un nemico a portata per vedere in anticipo il danno.',
-      2: 'Le creature della bruma sono fragili alla luce e forti al buio. Accendi un braciere stando in una casella vicina.',
       3: 'Le fiamme in alto sono di tutta la compagnia. Ne tornano 2 a turno, più una per ogni braciere acceso.',
       4: 'Chi colpisce dall’alto fa più danno, e lo stesso vale per chi ha alleati attorno al bersaglio.',
     },

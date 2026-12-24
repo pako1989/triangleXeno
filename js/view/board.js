@@ -366,6 +366,7 @@ export class Board {
     make('help', full, '#f2b632', 0.75, 0.035);
     make('range', ring, '#fbf1dc', 0.55, 0.03);
     make('threat', ring, '#e2472f', 0.7, 0.03);
+    make('lesson', ring, '#f2b632', 1, 0.05);
     make('pick', ring, '#ffffff', 1, 0.045);
   }
 
@@ -520,6 +521,7 @@ export class Board {
       const dim = (p.spent ? 0.62 : 1) * (1 + (p.flash || 0) * 0.9);
       p.card.material.color.setRGB((0.74 + 0.26 * l) * dim, (0.69 + 0.29 * l) * dim, (0.86 + 0.08 * l) * dim);
     }
+    if (this.marks) this.marks.lesson.material.opacity = 0.55 + Math.sin(t * 6) * 0.45;
     if (this.marks) this.marks.pick.material.opacity = 0.75 + Math.sin(t * 5) * 0.25;
     this.renderer.render(this.scene, this.camera);
   }
@@ -556,11 +558,16 @@ export class Board {
     this.fit = Math.max(across, down);
     // Su schermi stretti si vede circa metà mappa, con caselle comode da toccare.
     this.dist = this.distTo = Math.min(this.fit, 33);
+    this.regroup();
+    this.look.copy(this.lookTo);
+  }
+
+  /** Riporta la vista sulla compagnia, senza toccare lo zoom. */
+  regroup() {
     const heroes = [...this.puppets.values()].filter((p) => p.side === 'hero').map((p) => this.top(p.i));
     const partial = this.fit > this.dist * 1.05 ? 0.8 : 0;
     const mean = (k) => (heroes.reduce((n, v) => n + v[k], 0) / (heroes.length || 1)) * partial;
     this.lookTo.set(mean('x'), 0.8, Math.max(-4, Math.min(1.2, mean('z') + 1.2)));
-    this.look.copy(this.lookTo);
   }
 
   rotate(dir) {

@@ -74,13 +74,39 @@ export class BattleUI {
     return new Promise((r) => setTimeout(() => { d.remove(); r(); }, 1250 / this.board.speed));
   }
 
-  showHint(text = MAPS[this.S.mapId].hints?.[this.S.turn]) {
+  /** Il passo della guida ancora da fare, se la mappa ne ha una. */
+  lesson() {
+    const { S } = this;
+    // I salvataggi più vecchi non hanno il campo: la guida resta spenta.
+    if (!S.learned) return null;
+    return (MAPS[S.mapId].lessons || []).find((l) => !S.learned.includes(l.on) && !(l.last < S.turn)) || null;
+  }
+
+  learn(what) {
+    const { S } = this;
+    if (!S.learned || S.learned.includes(what) || !MAPS[S.mapId].lessons?.some((l) => l.on === what)) return;
+    const now = this.lesson()?.on === what;
+    S.learned.push(what);
+    if (now) sfx('heal');
+    if (S.phase === 'player') this.showHint();
+  }
+
+  showHint(text = this.lesson()?.text || MAPS[this.S.mapId].hints?.[this.S.turn]) {
     const box = $('#hint');
     box.replaceChildren();
     if (!text) return;
     const p = document.createElement('p');
     p.textContent = text;
     box.append(p);
+    if (this.lesson()?.text !== text) return;
+    const skip = document.createElement('button');
+    skip.textContent = 'Salta la guida';
+    skip.onclick = () => {
+      this.S.learned = MAPS[this.S.mapId].lessons.map((l) => l.on);
+      this.showHint();
+      if (!this.busy) { this.onSave(this.S); this.render(); }
+    };
+    p.append(skip);
   }
 
   float(id, text, cls, note) {
@@ -109,7 +135,7 @@ export class BattleUI {
       const at = list.includes(i) ? i : list.includes(ground) ? ground : -1;
       if (at < 0) return this.back();
       const p = B.preview(S, this.sel, this.aim, at);
-      if (p && this.shot?.target !== at) { this.shot = { target: at, p }; sfx('tap'); return this.render(); }
+      if (p && this.shot?.target !== at) { this.shot = { target: at, p }; sfx('tap'); this.learn('preview'); return this.render(); }
       return this.fire(at);
     }
     const u = i >= 0 ? B.unitAt(S, i) : null;
@@ -118,6 +144,7 @@ export class BattleUI {
       this.aim = 'attacco';
       this.shot = { target: i, p: B.preview(S, this.sel, 'attacco', i) };
       sfx('tap');
+      this.learn('preview');
       return this.render();
     }
     // Un nemico davanti a una casella azzurra non deve bloccare il passaggio.
@@ -136,6 +163,7 @@ export class BattleUI {
     this.look = this.aim = this.shot = null;
     this.board.focus(u.i);
     sfx('tap');
+    this.learn('select');
     this.render();
   }
 
@@ -185,6 +213,7 @@ export class BattleUI {
       const list = this.aim ? B.targets(S, sel, ab) : [];
       if (list.length === 1 && ABILITIES[ab].power) this.shot = { target: list[0], p: B.preview(S, sel, ab, list[0]) };
       if (this.shot && !this.shot.p) this.shot = null;
+      if (this.shot) this.learn('preview');
       this.render();
     }
   }
@@ -205,14 +234,17 @@ export class BattleUI {
     const ev = B.move(this.S, this.sel, to);
     if (!ev) return;
     this.undo = before;
+    this.learn('move');
     await this.run(ev);
     this.onSave(this.S);
     this.render();
   }
 
   async fire(target) {
-    const ev = B.act(this.S, this.sel, this.aim, target);
+    const used = this.aim;
+    const ev = B.act(this.S, this.sel, used, target);
     if (!ev) return this.back();
+    this.learn(used === 'accendi' ? 'accendi' : ABILITIES[used].power ? 'hit' : used);
     this.aim = this.shot = this.undo = null;
     await this.run(ev);
     if (await this.finished()) return;
@@ -223,6 +255,7 @@ export class BattleUI {
 
   async endTurn() {
     const { S } = this;
+    this.learn('end');
     this.clear();
     this.busy = true;
     this.board.clearMarks();
@@ -251,6 +284,7 @@ export class BattleUI {
     this.busy = false;
     if (await this.finished()) return;
     this.board.sync(S);
+    this.board.regroup();
     sfx('turn');
     this.showHint();
     this.onSave(S);
@@ -306,14 +340,20 @@ export class BattleUI {
       board.mark('threat', [...new Set(B.alive(S, 'enemy').flatMap((e) => B.reach(S, e)))]);
     }
 
-    $('#hint').classList.toggle('low', !!(sel || look));
+    const lesson = this.lesson();
+    $('#hint').classList.toggle('low', !!(sel || look) && !lesson);
+    if (lesson?.at && !this.busy) {
+      const [x, y] = lesson.at;
+      const who = typeof lesson.at === 'string' && S.units.find((u) => u.kind === lesson.at && u.hp > 0);
+      board.mark('lesson', [who ? who.i : y * S.w + x]);
+    }
 
     const cost = aim ? ABILITIES[aim].cost : 0;
     const heroes = B.alive(S, 'hero');
     const idle = heroes.filter((u) => !u.acted).length;
     const flames = Array.from({ length: B.MAX_FLAME }, (_, n) => `<i class="${n < S.flame - cost ? 'on' : n < S.flame ? 'use' : ''}"></i>`).join('');
     let html = `<div class="bar"><div class="flames" role="img" aria-label="Fiamme: ${S.flame} su ${B.MAX_FLAME}">${flames}</div>
-      <button class="end ${idle ? '' : 'ready'}" data-do="end" ${this.busy ? 'disabled' : ''}>${this.sure ? (idle === 1 ? 'Manca 1 eroe: finire?' : `Mancano ${idle} eroi: finire?`) : 'Fine turno'}</button></div>`;
+      <button class="end ${idle && lesson?.on !== 'end' ? '' : 'ready'}" data-do="end" ${this.busy ? 'disabled' : ''}>${this.sure ? (idle === 1 ? 'Manca 1 eroe: finire?' : `Mancano ${idle} eroi: finire?`) : 'Fine turno'}</button></div>`;
 
     const u = shot ? B.unitAt(S, shot.target) : sel || look;
     if (u && !this.busy) html += `<div class="card">${shot ? this.duel(u) : this.sheet(u)}</div>`;

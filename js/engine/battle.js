@@ -15,7 +15,7 @@ export function createBattle(mapId, party, { boons = [], easy = false } = {}) {
     mapId, w, h: map.rows.length,
     tiles: map.rows.flat().map((c) => (c === '--' ? null : { h: +c[0], t: c[1] })),
     units: [], braziers: map.braziers.map(([x, y, lit]) => ({ i: y * w + x, lit })),
-    seeds: [], turn: 1, phase: 'player', over: null, easy, nextId: 1,
+    learned: [], seeds: [], turn: 1, phase: 'player', over: null, easy, nextId: 1,
     flame: 4 + boons.reduce((n, b) => n + (BOONS[b].flame || 0), 0),
   };
   party.forEach((kind, n) => {
