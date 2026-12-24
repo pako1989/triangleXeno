@@ -101,6 +101,9 @@ export class Board {
     this.puppets = new Map();
     this.tweens = new Set();
     this.speed = 1;
+    this.shakeOn = true;
+    this.trauma = 0;
+    this.freezeUntil = 0;
     this.active = false;
     this.onTap = () => {};
     this.onFloat = () => {};
@@ -132,6 +135,7 @@ export class Board {
     this.scene.add(this.root);
     this.puppets.clear();
     this.tweens.clear();
+    this.trauma = this.freezeUntil = 0;
     this.w = S.w;
     this.h = S.h;
     this.tiles = S.tiles;
@@ -461,6 +465,7 @@ export class Board {
     this.clock = now;
     const t = now / 1000;
     for (const tw of [...this.tweens]) {
+      if (now < this.freezeUntil) break;
       tw.t += (dt / tw.ms) * this.speed;
       tw.fn(Math.min(1, tw.t));
       if (tw.t >= 1) { this.tweens.delete(tw); tw.done(); }
@@ -476,6 +481,13 @@ export class Board {
       this.look.z + Math.cos(this.yaw) * Math.cos(pitch) * this.dist,
     );
     this.camera.lookAt(this.look);
+    // La scossa cala in tempo reale, anche mentre il colpo è fermo.
+    this.trauma = Math.max(0, this.trauma - dt / 620);
+    if (this.trauma) {
+      const s = this.trauma ** 2 * this.dist * 0.014;
+      this.camera.translateX(Math.sin(now * 0.051) * s);
+      this.camera.translateY(Math.sin(now * 0.069) * s);
+    }
 
     let moving = false;
     this.lit.forEach((v, i) => {
@@ -505,7 +517,7 @@ export class Board {
       p.turn = (p.turn ?? p.face) + (p.face - (p.turn ?? p.face)) * k;
       p.pivot.scale.x = Math.abs(p.turn) < 0.05 ? 0.05 : p.turn;
       const l = this.lit[p.i] ?? 1;
-      const dim = p.spent ? 0.62 : 1;
+      const dim = (p.spent ? 0.62 : 1) * (1 + (p.flash || 0) * 0.9);
       p.card.material.color.setRGB((0.74 + 0.26 * l) * dim, (0.69 + 0.29 * l) * dim, (0.86 + 0.08 * l) * dim);
     }
     if (this.marks) this.marks.pick.material.opacity = 0.75 + Math.sin(t * 5) * 0.25;
@@ -687,6 +699,13 @@ export class Board {
     }
   }
 
+  /** Peso di un colpo: un attimo di fermo e una scossa, in proporzione. */
+  impact(level) {
+    const [trauma, stop] = { light: [0.3, 45], heavy: [0.62, 95], huge: [1, 130] }[level];
+    if (this.shakeOn) this.trauma = Math.min(1, Math.max(this.trauma, trauma));
+    this.freezeUntil = Math.max(this.freezeUntil, performance.now() + stop / this.speed);
+  }
+
   async projectile(from, to, kind) {
     const a = this.top(from), b = this.top(to);
     a.y += 1;
@@ -749,10 +768,13 @@ export class Board {
       case 'damage':
         this.drawBar(p, e.hp);
         this.onFloat(e.id, `−${e.amount}`, p.side === 'hero' ? 'ouch' : 'dmg', e.note);
-        this.burst(p.i, p.side === 'hero' ? '#e2472f' : '#fbf1dc', 7);
+        this.burst(p.i, p.side === 'hero' ? '#e2472f' : '#fbf1dc', e.hp <= 0 ? 16 : 7);
+        this.impact(e.hp <= 0 || e.amount >= p.max * 0.4 ? 'heavy' : 'light');
+        p.flash = 1;
         p.busy = true;
-        await this.tween(230, (t) => { p.pivot.position.x = Math.sin(t * 26) * 0.09 * (1 - t); });
+        await this.tween(230, (t) => { p.pivot.position.x = Math.sin(t * 26) * 0.09 * (1 - t); p.flash = 1 - t; });
         p.pivot.position.x = 0;
+        p.flash = 0;
         p.busy = false;
         break;
       case 'heal':
@@ -802,6 +824,7 @@ export class Board {
         break;
       case 'blast':
         sfx('blast');
+        this.impact('huge');
         this.burst(e.i, '#ff9a3c', 26);
         this.burst(e.i, '#e2472f', 16);
         await wait(240 / this.speed);

@@ -118,3 +118,18 @@ test('la spinta porta via dalla parte opposta', () => {
 test('ogni unità ha i dati necessari', () => {
   for (const [k, d] of Object.entries(UNITS)) for (const f of ['name', 'role', 'hp', 'range', 'text']) assert.ok(d[f] !== undefined, `${k}.${f}`);
 });
+
+test("l'IA colpisce solo dentro le caselle segnate come pericolose", () => {
+  for (const id of Object.keys(MAPS)) {
+    const S = make(id);
+    for (let n = 0; n < 4 && !S.over; n++) {
+      B.startEnemyPhase(S);
+      for (const u of B.alive(S, 'enemy')) {
+        if (S.over || u.hp <= 0) continue;
+        const danger = new Set(B.reach(S, u));
+        for (const e of aiTurn(S, u)) if (e.t === 'hit' && !e.counter) assert.ok(danger.has(e.target), `${u.kind} in ${id}`);
+      }
+      if (!S.over) B.startPlayerPhase(S);
+    }
+  }
+});

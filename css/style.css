@@ -37,6 +37,7 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 #goal { background: var(--paper); padding: 8px 18px 9px 13px; clip-path: polygon(0 0, 100% 3%, calc(100% - 9px) 50%, 99% 100%, 1% 97%); max-width: 330px; font-size: 16px; line-height: 1.2; }
 #goal b { display: block; font: 600 19px/1.1 "Grenze Gotisch", serif; color: var(--red); }
 .round { width: 44px; height: 44px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; filter: var(--drop); flex: none; }
+.round.on { background: var(--red); color: #fff; }
 .round:active { transform: scale(.93); }
 #view { position: absolute; right: calc(10px + var(--r)); top: calc(66px + var(--t)); display: grid; gap: 8px; }
 #hint { margin: 9px 54px 0 0; max-width: 390px; }
@@ -102,7 +103,9 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 .title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(7vh + var(--t)) 20px calc(20px + var(--b)); text-align: center; }
 .title h1 { font-size: clamp(62px, 19vw, 132px); line-height: .78; color: var(--paper); filter: drop-shadow(0 4px 0 #7a2b34) drop-shadow(0 9px 10px rgba(43, 26, 51, .5)); }
 .title h1 span { display: block; font-size: .5em; font-weight: 600; margin: .1em 0 .02em; }
-.title .hero { position: absolute; bottom: 25%; height: min(35vh, 330px); left: 50%; translate: -50% 0; }
+.title .hero { position: absolute; bottom: calc(168px + var(--b)); height: min(34vh, 330px); left: 50%; translate: -50% 0; }
+.title:has(.btn:nth-child(3)) .hero { bottom: calc(232px + var(--b)); height: min(29vh, 300px); }
+@media (orientation: landscape) { .title .hero, .title:has(.btn:nth-child(3)) .hero { left: 80%; bottom: 14%; height: min(46vh, 400px); } }
 .menu { display: grid; gap: 10px; width: min(340px, 100%); position: relative; }
 .btn { background: var(--paper); min-height: 54px; padding: 9px 18px; border-radius: 6px 17px 7px 15px; font-size: 20px; filter: var(--drop); }
 .btn.main { background: var(--red); color: #fff; font: 600 27px/1 "Grenze Gotisch", serif; min-height: 60px; }
@@ -131,6 +134,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
   #view { grid-template-columns: 1fr 1fr; }
   .tip { font-size: 15px; } .who canvas { width: 50px; height: 50px; }
   .say { min-height: 96px; padding: 18px 20px 22px; font-size: 18px; } .cast { bottom: calc(105px + var(--b)); height: 52vh; }
-  .title { padding-top: calc(12px + var(--t)); } .title h1 { font-size: 74px; } .title .hero { left: 14%; bottom: 26%; height: 50vh; } .menu { grid-template-columns: 1fr 1fr; width: min(540px, 100%); }
+  .title { padding-top: calc(12px + var(--t)); } .title h1 { font-size: 74px; } .menu { grid-template-columns: 1fr 1fr; width: min(540px, 100%); }
 }
 @media (prefers-reduced-motion: reduce) { .enter, .say::after, .end.ready { animation: none; } #banner div { animation-timing-function: step-end; } }

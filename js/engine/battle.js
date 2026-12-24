@@ -152,6 +152,23 @@ export function targets(S, u, ab, from = u.i) {
   return out;
 }
 
+/** Caselle che un'unità può colpire nel prossimo turno, muovendosi prima. */
+export function reach(S, u) {
+  const out = new Set();
+  let hi = 0;
+  const bands = ['attacco', ...u.skills].filter((ab) => ABILITIES[ab].power && !info(u).object).map((ab) => rangeOf(u, ab));
+  for (const b of bands) hi = Math.max(hi, b[1]);
+  if (!hi || u.stun) return [];
+  for (const from of reachable(S, u).keys()) {
+    S.tiles.forEach((t, i) => {
+      if (!t || out.has(i)) return;
+      const d = distance(S.w, from, i);
+      if (d <= hi && bands.some(([lo, top]) => d >= lo && d <= top && (top > 1 || Math.abs(t.h - S.tiles[from].h) <= 2))) out.add(i);
+    });
+  }
+  return [...out];
+}
+
 /** Danno previsto, con le voci che lo modificano. */
 export function forecast(S, a, v, { power = 1, pierce = false, from = a.i, light = isLit(S, v.i), fromLight = isLit(S, from) } = {}) {
   const parts = [];

@@ -23,6 +23,7 @@ export class BattleUI {
     $('#view').addEventListener('click', (e) => {
       const v = e.target.closest('button')?.dataset.view;
       if (v === 'left' || v === 'right') board.rotate(v === 'left' ? -1 : 1);
+      if (v === 'danger') { this.danger = !this.danger; if (!this.busy) this.render(); }
       if (v === 'in' || v === 'out') board.zoom(v === 'in' ? 0.8 : 1.25);
     });
     addEventListener('keydown', (e) => {
@@ -295,10 +296,14 @@ export class BattleUI {
       }
     } else if (look && !this.busy) {
       board.mark('pick', [look.i]);
-      const danger = new Set();
-      const [lo, hi] = B.info(look).range;
-      if (hi) for (const from of B.reachable(S, { ...look, moved: false }).keys()) S.tiles.forEach((t, i) => { if (t) { const d = distance(S.w, from, i); if (d >= lo && d <= hi) danger.add(i); } });
-      board.mark('threat', [...danger]);
+      board.mark('threat', B.reach(S, look));
+    }
+    // Il pericolo di tutti i nemici insieme, quando non se ne osserva uno solo.
+    const eye = $('[data-view=danger]');
+    eye.classList.toggle('on', !!this.danger);
+    eye.setAttribute('aria-pressed', !!this.danger);
+    if (this.danger && !this.busy && !aim && !look) {
+      board.mark('threat', [...new Set(B.alive(S, 'enemy').flatMap((e) => B.reach(S, e)))]);
     }
 
     $('#hint').classList.toggle('low', !!(sel || look));

@@ -19,7 +19,7 @@ const store = {
   write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* archivio non disponibile: si gioca senza salvataggio */ } },
 };
 const data = store.read();
-const opts = { music: true, sfx: true, fast: false, easy: false, ...data.opts };
+const opts = { music: true, sfx: true, fast: false, easy: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, ...data.opts };
 let game = data.game || null;
 const save = () => store.write({ opts, game });
 
@@ -31,6 +31,7 @@ async function ensureBoard() {
   const { Board } = await import('./view/board.js');
   board = new Board($('#board'));
   board.speed = opts.fast ? 2 : 1;
+  board.shakeOn = opts.shake;
   addEventListener('resize', () => { if (board.active) board.resize(); });
   battle = new BattleUI(board, {
     onSave: (S) => { game.battle = S; save(); },
@@ -238,6 +239,7 @@ function menu() {
     ['Musica', flip('music', () => setAudio('music', opts.music)), '', on(opts.music)],
     ['Suoni', flip('sfx', () => setAudio('sfx', opts.sfx)), '', on(opts.sfx)],
     ['Animazioni veloci', flip('fast', () => { if (board) board.speed = opts.fast ? 2 : 1; }), '', on(opts.fast)],
+    ['Scosse ai colpi', flip('shake', () => { if (board) board.shakeOn = opts.shake; }), '', on(opts.shake)],
     ['Difficoltà', flip('easy'), '', opts.easy ? 'Racconto' : 'Tattica'],
     ['Come si gioca', help],
     ['Ricomincia la battaglia', () => { closeSheet(); go(game.node); }],
@@ -254,6 +256,7 @@ function help() {
     ['Fiamme', 'Le abilità spendono fiamme comuni a tutta la compagnia. Ne tornano 2 a turno, più una per ogni braciere acceso.'],
     ['Quota', 'Colpire dall’alto dà il 12% in più per ogni livello, fino a 3. Le cadute fanno male, e oltre il bordo non si torna.'],
     ['Compagnia', 'Ogni alleato accanto al bersaglio aggiunge il 10% al danno.'],
+    ['Pericolo', 'Il pulsante con l’occhio segna in rosso tutte le caselle che i nemici possono colpire nel prossimo turno.'],
     ['Vista', 'Trascina per spostarti, usa due dita per ingrandire e ruotare.'],
   ]) dl.append(el('dt', '', a), el('dd', '', b));
   openSheet('Come si gioca', [['Ho capito', closeSheet, 'main']], [dl]);
