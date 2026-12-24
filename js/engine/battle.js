@@ -169,6 +169,12 @@ export function reach(S, u) {
   return [...out];
 }
 
+/** La corona di Dravanti lo protegge finché un braciere arde entro 4 caselle. */
+export const crowned = (S, u) => u.kind === 'dravanti' && S.braziers.some((b) => b.lit && distance(S.w, b.i, u.i) <= 4);
+
+/** Vita sotto cui un colpo non può portarlo: a metà si ferma e cambia fase. */
+const floorOf = (u) => (u.kind === 'dravanti' && !u.blaze ? Math.ceil(u.max / 2) : 0);
+
 /** Danno previsto, con le voci che lo modificano. */
 export function forecast(S, a, v, { power = 1, pierce = false, from = a.i, light = isLit(S, v.i), fromLight = isLit(S, from) } = {}) {
   const parts = [];
@@ -185,12 +191,16 @@ export function forecast(S, a, v, { power = 1, pierce = false, from = a.i, light
   if (info(a).brume) { if (!fromLight) add('Forza della bruma', 0.2); }
   else if (!fromLight) add('Colpisce al buio', -0.2);
   let dmg = Math.max(1, a.atk * power * mult - (pierce ? 0 : v.def));
+  if (crowned(S, v)) { dmg *= 0.5; parts.push(['Corona accesa', -0.5]); }
   if (v.guard) { dmg *= 0.5; parts.push(['Baluardo', -0.5]); }
   else if (!info(v).object && neighbors(S.w, S.h, v.i).some((n) => { const o = unitAt(S, n); return o && o.side === v.side && o.guard; })) {
     dmg *= 0.67; parts.push(['Riparo di Tobia', -0.33]);
   }
   if (S.easy && a.side === 'enemy') dmg *= 0.7;
-  return { dmg: Math.max(1, Math.round(dmg)), parts };
+  dmg = Math.max(1, Math.round(dmg));
+  const room = v.hp - floorOf(v);
+  const turns = !!floorOf(v) && dmg >= room;
+  return { dmg: turns ? room : dmg, parts, turns };
 }
 
 const canCounter = (S, v, i) =>
@@ -211,8 +221,16 @@ export function preview(S, u, ab, target, from = u.i) {
 
 function hurt(S, v, amount, ev, extra = {}) {
   if (v.hp <= 0) return;
+  const floor = floorOf(v);
+  const turns = floor > 0 && v.hp - amount <= floor;
+  if (turns) amount = v.hp - floor;
   v.hp = Math.max(0, v.hp - amount);
   ev.push({ t: 'damage', id: v.id, amount, hp: v.hp, ...extra });
+  if (turns) {
+    v.blaze = true;
+    for (const b of S.braziers) b.lit = true;
+    ev.push({ t: 'blaze', id: v.id }, lightEvent(S));
+  }
   if (v.hp > 0) return;
   ev.push({ t: 'die', id: v.id });
   if (v.kind === 'carro') {
@@ -336,6 +354,11 @@ export function startEnemyPhase(S) {
   const ev = [{ t: 'phase', phase: 'enemy' }];
   for (const u of alive(S, 'enemy')) { u.moved = u.acted = u.guard = false; }
   for (const wave of MAPS[S.mapId].waves.filter((x) => x.turn === S.turn)) {
+    // Chi è in squadra può convincere i rinforzi a restare in disparte.
+    if (wave.calm && alive(S, 'hero').some((u) => u.kind === wave.calm.kind)) {
+      ev.push({ t: 'say', text: wave.calm.text });
+      continue;
+    }
     ev.push({ t: 'say', text: wave.text });
     for (const [kind, x, y] of wave.units) {
       let spots = [y * S.w + x];
@@ -370,7 +393,7 @@ export const openingEvents = (S) => [lightEvent(S)];
 export function upkeep(S, u) {
   const ev = [];
   if (u.stun) { u.stun = false; u.moved = u.acted = true; ev.push({ t: 'skip', id: u.id }); return ev; }
-  if (u.kind === 'dravanti') {
+  if (u.kind === 'dravanti' && u.max - u.hp >= 8) {
     const b = S.braziers.filter((x) => x.lit && distance(S.w, x.i, u.i) <= 4).sort((x, y) => distance(S.w, x.i, u.i) - distance(S.w, y.i, u.i))[0];
     if (b) {
       b.lit = false;

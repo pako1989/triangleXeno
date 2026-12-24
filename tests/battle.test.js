@@ -133,3 +133,39 @@ test("l'IA colpisce solo dentro le caselle segnate come pericolose", () => {
     }
   }
 });
+
+test('la corona di Dravanti dimezza i danni finché arde un braciere vicino', () => {
+  const S = make('faro');
+  const [n, d] = [unit(S, 'nerea'), unit(S, 'dravanti')];
+  const on = B.forecast(S, n, d, { light: true, fromLight: true }).dmg;
+  S.braziers.forEach((b) => { b.lit = false; });
+  const off = B.forecast(S, n, d, { light: true, fromLight: true }).dmg;
+  assert.ok(off >= on * 2 - 1 && off > on);
+});
+
+test('a metà vita Dravanti si ferma, riaccende i bracieri, e poi può cadere', () => {
+  const S = make('faro');
+  const [n, d] = [unit(S, 'nerea'), unit(S, 'dravanti')];
+  n.i = neighbors(S.w, S.h, d.i).find((i) => B.isFree(S, i));
+  n.atk = 999;
+  S.braziers.forEach((b) => { b.lit = false; });
+  const p = B.preview(S, n, 'attacco', d.i);
+  assert.equal(p.kills, false);
+  const ev = B.act(S, n, 'attacco', d.i);
+  assert.equal(d.max - d.hp, p.dmg);
+  assert.equal(d.hp, Math.ceil(d.max / 2));
+  assert.ok(ev.some((e) => e.t === 'blaze') && S.braziers.every((b) => b.lit));
+  n.acted = false;
+  B.act(S, n, 'attacco', d.i);
+  assert.equal(S.over, 'won');
+});
+
+test('con Eco in squadra la bruma non attacca al Faro', () => {
+  const count = (fifth) => {
+    const S = B.createBattle('faro', ['nerea', 'tobia', 'isotta', 'zenobio', fifth]);
+    S.turn = 3;
+    return B.startEnemyPhase(S).filter((e) => e.t === 'spawn').length;
+  };
+  assert.equal(count('eco'), 0);
+  assert.equal(count('livia'), 2);
+});

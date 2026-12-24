@@ -49,7 +49,7 @@ function scoreAction(S, u, ab, target, from) {
   }
   if (a.heal) return Math.min(a.heal, unitAt(S, target === from ? u.i : target).max - unitAt(S, target === from ? u.i : target).hp) * 0.9 - a.cost;
   if (ab === 'accendi') return goal === 'fuochi' ? 22 : goal === 'capo' ? 0 : 6;
-  if (ab === 'soffoca') return u.side === 'hero' ? 2 : goal === 'fuochi' ? 13 : 8;
+  if (ab === 'soffoca') return u.side === 'hero' ? (alive(S, 'enemy').some((x) => x.kind === 'dravanti' && distance(S.w, x.i, target) <= 4) ? 14 : 2) : goal === 'fuochi' ? 13 : 8;
   if (ab === 'baluardo') return 3;
   return 0;
 }

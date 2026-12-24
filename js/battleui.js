@@ -328,9 +328,10 @@ export class BattleUI {
     const d = B.info(u);
     const lit = B.isLit(this.S, u.i);
     const after = Math.max(0, u.hp - lose);
+    const crown = B.crowned(this.S, u) ? '<em class="lit">Corona accesa</em>' : '';
     return `<div class="who ${u.side === 'enemy' ? 'foe' : ''}"><div><h3>${d.name}<span>${lose ? `${u.hp} → ${after}` : `${u.hp} / ${u.max}`}</span></h3>
       <div class="hp"><i class="lose" style="width:${(u.hp / u.max) * 100}%"></i><i style="width:${(after / u.max) * 100}%"></i></div>
-      <div class="stats">${d.object ? '' : `<span>Forza ${u.atk}</span>`}<span>Difesa ${u.def}</span>${d.object ? '' : `<span>Passi ${u.mov}</span><span>Salto ${u.jump}</span>`}<em class="${lit ? 'lit' : ''}">${lit ? 'In luce' : 'Nella bruma'}</em></div></div></div>`;
+      <div class="stats">${d.object ? '' : `<span>Forza ${u.atk}</span>`}<span>Difesa ${u.def}</span>${d.object ? '' : `<span>Passi ${u.mov}</span><span>Salto ${u.jump}</span>`}<em class="${lit ? 'lit' : ''}">${lit ? 'In luce' : 'Nella bruma'}</em>${crown}</div></div></div>`;
   }
 
   sheet(u) {
@@ -354,6 +355,7 @@ export class BattleUI {
     const a = ABILITIES[this.aim];
     const mods = p.parts.map(([l, x]) => `<span class="${x > 0 ? 'plus' : 'minus'}">${l} ${pct(x)}</span>`).join('');
     const extra = [
+      p.turns ? 'Il colpo lo ferma a metà vita, e la corona divampa.' : '',
       p.kills ? 'Il colpo lo mette fuori gioco.' : p.counter ? `Risponde al colpo: ${this.selName()} perde ${p.counter}.` : 'Non può rispondere.',
       a.push ? 'Poi viene spinto indietro.' : '', a.splash ? 'Colpisce anche chi gli sta attorno.' : '', a.stun && !B.info(v).boss ? 'Perde il prossimo turno.' : '',
     ].filter(Boolean).join(' ');

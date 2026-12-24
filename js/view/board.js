@@ -829,6 +829,14 @@ export class Board {
         this.burst(e.i, '#e2472f', 16);
         await wait(240 / this.speed);
         break;
+      case 'blaze':
+        this.focus(p.i);
+        sfx('blast');
+        this.impact('huge');
+        this.burst(p.i, '#ff9a3c', 26, 1.6);
+        this.onFloat(e.id, 'La corona divampa!', 'note', 'Tutti i bracieri si riaccendono');
+        await wait(900 / this.speed);
+        break;
       case 'drain':
         sfx('snuff');
         await this.projectile(e.i, p.i, 'fire');

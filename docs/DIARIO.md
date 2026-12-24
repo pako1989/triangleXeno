@@ -12,7 +12,7 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 
 ## Prossimi miglioramenti
 
-- [ ] Provare il finale: Dravanti può cadere in 3 turni se tutti corrono in cima. Renderlo più interessante senza allungarlo a vuoto.
+- [ ] Far provare la nuova battaglia finale a una persona: con Eco le simulazioni la perdono, ma l'IA non usa Varco, Ripiega, Fune e Semina luce.
 - [ ] Prima battaglia più guidata, con passi che si completano facendo e non solo leggendo.
 - [ ] Battute brevi durante le battaglie, all'arrivo dei rinforzi o quando un eroe cade.
 - [ ] Rendere utili più spesso le abilità meno scelte (Fune d'aquilone, Ripiega, Contrordine).
@@ -22,6 +22,11 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 - [ ] Riascoltare l'equilibrio tra musica e suoni.
 
 ## Registro
+
+### Giro 2, 24 dicembre 2026
+
+- Battaglia finale in due fasi. La corona di Dravanti dimezza i danni finché un braciere arde entro 4 caselle; a metà vita lui li riaccende tutti. Nessun colpo può saltare la seconda fase, e l'anteprima lo dice.
+- Scegliere il borgo ora conta anche al Faro: la bruma riconosce Eco e non attacca.
 
 ### Giro 1, 24 dicembre 2026
 

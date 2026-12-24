@@ -97,8 +97,8 @@ export const MAPS = {
       ['dravanti', 3, 1], ['guardia', 3, 4], ['guardia', 5, 4], ['balestriere', 1, 3], ['balestriere', 6, 3], ['scrivano', 4, 2],
     ],
     braziers: [[1, 4, true], [7, 4, true], [4, 1, true]],
-    waves: [{ turn: 3, text: 'La bruma scavalca il muro di cinta: non sta dalla parte di nessuno, ma ha scelto voi.', units: [['smemorato', 0, 5], ['smemorato', 8, 6]] }],
-    hints: { 1: 'Dravanti si nutre dei bracieri vicini. Per spegnerli prima di lui, basta una mano svelta: ora puoi usare Soffoca.' },
+    waves: [{ turn: 3, text: 'La bruma scavalca il muro di cinta: non sta dalla parte di nessuno, ma ha scelto voi.', units: [['smemorato', 0, 5], ['smemorato', 8, 6]], calm: { kind: 'eco', text: 'La bruma scavalca il muro di cinta, riconosce Eco e si ferma a guardare.' } }],
+    hints: { 1: 'Finché un braciere arde entro 4 caselle da Dravanti, la sua corona dimezza i danni. Avvicinati ai bracieri e usa Soffoca.' },
     heroSkills: ['soffoca'],
   },
 };

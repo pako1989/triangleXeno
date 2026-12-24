@@ -39,7 +39,7 @@ export const UNITS = {
   balestriere: { name: 'Balestriere', role: 'Soldato', hp: 18, atk: 9, def: 2, mov: 3, jump: 1, range: [2, 4], skills: [], text: 'Pericoloso dall’alto, indifeso da vicino.' },
   scrivano: { name: 'Scrivano', role: 'Soldato', hp: 18, atk: 7, def: 2, mov: 3, jump: 1, range: [1, 2], skills: ['timbro'], text: 'Un timbro e la ferita risulta archiviata.' },
   brasca: { name: 'Capitano Brasca', role: 'Comandante', hp: 44, atk: 13, def: 6, mov: 3, jump: 2, range: [1, 1], light: 1, boss: true, heavy: 1, skills: ['urto'], text: 'Scorta l’olio e non fa domande.' },
-  dravanti: { name: 'Celso Dravanti', role: 'Sommo Archivista', hp: 74, atk: 13, def: 5, mov: 3, jump: 2, range: [1, 1], boss: true, heavy: 9, skills: ['rogo'], text: 'All’inizio del suo turno consuma un braciere acceso entro 4 caselle e recupera 8 vita.' },
+  dravanti: { name: 'Celso Dravanti', role: 'Sommo Archivista', hp: 74, atk: 13, def: 5, mov: 3, jump: 2, range: [1, 1], boss: true, heavy: 9, skills: ['rogo'], text: 'La sua corona dimezza i danni finché un braciere arde entro 4 caselle. Se è ferito ne beve uno a turno e recupera 8 vita. A metà vita li riaccende tutti.' },
   carro: { name: "Carro d'olio", role: 'Obiettivo', hp: 20, atk: 0, def: 2, mov: 0, jump: 0, range: [0, 0], object: true, heavy: 9, skills: [], text: 'Quando va in pezzi esplode: 9 danni a chiunque sia vicino.' },
 };
 
