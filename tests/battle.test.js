@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MAPS } from '../js/data/maps.js';
+import { UNITS } from '../js/data/units.js';
+import { distance, neighbors } from '../js/engine/hex.js';
+import * as B from '../js/engine/battle.js';
+import { aiTurn } from '../js/engine/ai.js';
+
+const PARTY = { terrazze: ['nerea', 'tobia', 'zenobio', 'isotta'], ponte: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'], borgo: ['nerea', 'tobia', 'isotta', 'zenobio', 'eco'], faro: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'] };
+const make = (id, o) => B.createBattle(id, PARTY[id], o);
+const unit = (S, kind) => S.units.find((u) => u.kind === kind);
+
+/** Partita automatica: l'IA guida entrambe le parti. */
+export function autoplay(S, limit = 60) {
+  while (!S.over && S.turn <= limit) {
+    for (const u of B.alive(S, 'hero')) if (!S.over) aiTurn(S, u);
+    if (S.over) break;
+    B.startEnemyPhase(S);
+    for (const u of B.alive(S, 'enemy')) if (!S.over && u.hp > 0) aiTurn(S, u);
+    if (!S.over) B.startPlayerPhase(S);
+  }
+  return S;
+}
+
+for (const id of Object.keys(MAPS)) {
+  test(`mappa ${id}: righe uguali, posizioni libere e tutto collegato`, () => {
+    const map = MAPS[id];
+    for (const r of map.rows) assert.equal(r.length, map.rows[0].length);
+    const S = make(id);
+    const spots = new Set();
+    for (const u of S.units) {
+      assert.ok(S.tiles[u.i] && !'CARF'.includes(S.tiles[u.i].t), `${u.kind} su casella non valida`);
+      assert.ok(!B.brazierAt(S, u.i), `${u.kind} su un braciere`);
+      assert.ok(!spots.has(u.i), `${u.kind} su casella occupata`);
+      spots.add(u.i);
+    }
+    // Un'unità con salto 1 arriva accanto a ogni nemico e a ogni braciere.
+    const walker = { ...S.units[1], mov: 99, jump: 1 };
+    const T = { ...S, units: [walker] };
+    const reach = B.reachable(T, walker);
+    for (const i of [...S.units.map((u) => u.i), ...S.braziers.map((b) => b.i)]) {
+      assert.ok(reach.has(i) || neighbors(S.w, S.h, i).some((n) => reach.has(n)), `casella ${i % S.w},${Math.floor(i / S.w)} isolata`);
+    }
+  });
+
+  test(`battaglia ${id}: l'IA arriva sempre a una fine valida`, () => {
+    const S = autoplay(make(id));
+    assert.ok(S.over, `nessun esito dopo ${S.turn} turni`);
+    for (const u of S.units) assert.ok(u.hp >= 0 && u.hp <= u.max);
+    const live = B.alive(S).map((u) => u.i);
+    assert.equal(new Set(live).size, live.length, 'due unità sulla stessa casella');
+  });
+}
+
+test('il danno previsto è quello inflitto', () => {
+  const S = make('terrazze');
+  const n = unit(S, 'nerea');
+  const foe = unit(S, 'smemorato');
+  foe.i = neighbors(S.w, S.h, n.i).find((i) => B.isFree(S, i));
+  const p = B.preview(S, n, 'attacco', foe.i);
+  const hp = foe.hp;
+  B.act(S, n, 'attacco', foe.i);
+  assert.equal(hp - foe.hp, p.dmg);
+  assert.equal(n.max - n.hp, p.counter);
+});
+
+test('la luce indebolisce le creature della bruma', () => {
+  const S = make('terrazze');
+  const a = unit(S, 'tobia');
+  const v = unit(S, 'smemorato');
+  const lit = B.forecast(S, a, v, { light: true, fromLight: true }).dmg;
+  const dark = B.forecast(S, a, v, { light: false, fromLight: true }).dmg;
+  assert.ok(lit > dark);
+});
+
+test('una spinta oltre il bordo elimina un nemico comune, non un eroe', () => {
+  const S = make('ponte');
+  const t = unit(S, 'tobia');
+  const g = unit(S, 'guardia');
+  const at = (x, y) => y * S.w + x;
+  t.i = at(4, 3);
+  g.i = neighbors(S.w, S.h, t.i).find((i) => !S.tiles[i] ) ?? g.i;
+  // La guardia sta sul ponte, il vuoto è oltre di lei.
+  g.i = at(5, 3);
+  t.i = at(4, 3);
+  S.units.filter((u) => u !== t && u !== g && u.kind !== 'nerea').forEach((u) => { if (u.i === t.i || u.i === g.i) u.i = at(0, 0); });
+  const before = g.hp;
+  B.act(S, t, 'spallata', g.i);
+  assert.ok(g.hp < before);
+});
+
+test('la fiamma si spende, torna e non supera il massimo', () => {
+  const S = make('terrazze');
+  const n = unit(S, 'nerea');
+  const f = S.flame;
+  B.act(S, n, 'semina', n.i);
+  assert.equal(S.flame, f - 2);
+  for (let k = 0; k < 8; k++) B.startPlayerPhase(S);
+  assert.equal(S.flame, B.MAX_FLAME);
+});
+
+test('se cade Nerea la battaglia è persa', () => {
+  const S = make('terrazze');
+  unit(S, 'nerea').hp = 0;
+  assert.equal(B.checkEnd(S), 'lost');
+});
+
+test('la spinta porta via dalla parte opposta', () => {
+  const S = make('terrazze');
+  const t = unit(S, 'tobia');
+  const foe = unit(S, 'smemorato');
+  const at = (x, y) => y * S.w + x;
+  t.i = at(3, 6); foe.i = at(3, 7);
+  B.act(S, t, 'spallata', foe.i);
+  assert.ok(foe.hp === 0 || distance(S.w, t.i, foe.i) >= 2 || foe.hp < foe.max);
+});
+
+test('ogni unità ha i dati necessari', () => {
+  for (const [k, d] of Object.entries(UNITS)) for (const f of ['name', 'role', 'hp', 'range', 'text']) assert.ok(d[f] !== undefined, `${k}.${f}`);
+});

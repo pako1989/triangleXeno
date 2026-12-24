@@ -1,0 +1,104 @@
+// Ogni casella è "altezza + terreno".
+// e erba  t argilla  s sentiero  p pietra  l assi  n rovi (costano 2)
+// Non attraversabili: C casa  A albero  R roccia  F faro.   -- vuoto
+
+const rows = (text) => text.trim().split('\n').map((r) => r.trim().split(/\s+/));
+
+export const MAPS = {
+  terrazze: {
+    name: 'Le terrazze di Pietrachiara',
+    goal: { type: 'tutti', text: 'Sconfiggi tutte le creature della bruma' },
+    rows: rows(`
+      -- 5C 5e 5C 5p 5C 5A -- --
+      5A 4e 4e 4s 4s 4e 4e 5R --
+      4e 4e 4e 4s 4e 4e 4t 4t 4A
+      3t 3t 4n 3s 3s 3t 3t 3e 3e
+      2t 3t 2t 2s 3t 3t 2t 2n 3A
+      2C 2t 2t 2s 2t 2t 1t 2t 2t
+      1e 1e 1n 1s 1s 1e 1e 1e 1C
+      0e 1e 1e 0s 0e 1R 0e 0n 0e
+      -- 0e 0A 0s 0e 0e 0e 0A --
+      -- -- 0e 0e 0s 0e -- -- --`),
+    heroes: [[3, 2], [4, 3], [2, 2], [5, 2]],
+    enemies: [['smemorato', 3, 7], ['smemorato', 6, 6], ['smemorato', 1, 6], ['ululo', 4, 8], ['smemorato', 4, 9]],
+    braziers: [[4, 2, true], [2, 5, false], [7, 4, false]],
+    waves: [{ turn: 3, text: 'Altre sagome risalgono il sentiero!', units: [['smemorato', 3, 9], ['ululo', 6, 8]] }],
+    hints: {
+      1: 'Tocca Nerea, poi una casella azzurra per muoverla. Tocca un nemico a portata per vedere in anticipo il danno.',
+      2: 'Le creature della bruma sono fragili alla luce e forti al buio. Accendi un braciere stando in una casella vicina.',
+      3: 'Le fiamme in alto sono di tutta la compagnia. Ne tornano 2 a turno, più una per ogni braciere acceso.',
+      4: 'Chi colpisce dall’alto fa più danno, e lo stesso vale per chi ha alleati attorno al bersaglio.',
+    },
+  },
+
+  ponte: {
+    name: 'Il ponte dei carrettieri',
+    goal: { type: 'carri', text: "Distruggi i 3 carri d'olio" },
+    rows: rows(`
+      4A 4e 4e 3e -- -- 3e 4e 4A
+      4e 4e 3e 3n -- -- 3e 3e 4R
+      3e 3s 3e 2e -- -- 2e 3e 3e
+      3s 3s 2s 2s 2l 2l 2s 2s 3e
+      2e 2s 2e 1R -- -- 2R 2s 2s
+      2e 2e 2n -- -- -- 1e 1s 1e
+      1e 1e 1e -- -- 1e 1e 1s 1A
+      1e 1s 1s 1l 1l 1s 1s 1s 1e
+      2C 1e 1e -- -- 1e 1n 1e 2e
+      -- 1A 1e 0R -- 1e 1e 2e 2C`),
+    heroes: [[1, 2], [0, 4], [1, 4], [0, 3], [1, 0]],
+    enemies: [
+      ['carro', 6, 3], ['carro', 7, 5], ['carro', 6, 7],
+      ['guardia', 4, 3], ['guardia', 2, 7], ['balestriere', 7, 1], ['scrivano', 7, 4], ['balestriere', 5, 6], ['brasca', 7, 7],
+    ],
+    braziers: [[2, 1, false], [2, 6, false], [8, 5, true]],
+    waves: [{ turn: 4, text: 'Dal fondo della strada arrivano rinforzi!', units: [['guardia', 8, 7], ['guardia', 7, 9]] }],
+    hints: { 1: 'I carri esplodono quando vanno in pezzi, e ogni spinta giù dal ponte è definitiva. Tobia aspettava da anni un’occasione così.' },
+  },
+
+  borgo: {
+    name: 'Il borgo sommerso',
+    goal: { type: 'fuochi', text: 'Tieni accesi tutti e 3 i bracieri fino alla fine del turno nemico' },
+    rows: rows(`
+      -- 3C 2e 2p 3C 2e 3A 3e --
+      3A 2e 2e 2p 2p 2e 2e 3e 3e
+      2C 1e 1e 1p 1e 1e 3C 2e 3A
+      1e 1e 1A 1p 1p 1e 1e 1e 2e
+      0e 1e 0e 0p 0p 0p 1C 1e 1e
+      0C 0n 0p 0p 1p 0p 0p 0e 0e
+      0e 0e 0e 0p 0p 0e 0n 0e 1A
+      1A 1e 0C 0e 0p 0e 1e 1e 1e
+      1e 2e 1e 0e 0p 1e 1C 2e 2e
+      -- 2C 1e 1e 0p 1e 2e 2A --`),
+    heroes: [[4, 9], [3, 8], [4, 7], [5, 8], [3, 9]],
+    enemies: [
+      ['smemorato', 2, 5], ['smemorato', 6, 5], ['smemorato', 3, 4], ['ululo', 4, 2], ['ululo', 7, 3], ['colosso', 4, 1], ['smemorato', 1, 3],
+    ],
+    braziers: [[1, 4, false], [7, 5, false], [3, 1, false]],
+    waves: [{ turn: 4, text: 'La bruma si richiude alle vostre spalle.', units: [['smemorato', 0, 8]] }],
+    hints: { 1: 'Non serve abbattere tutti: contano i bracieri. Ma ogni creatura rimasta proverà a spegnerli.' },
+  },
+
+  faro: {
+    name: 'La cima del Faro Madre',
+    goal: { type: 'capo', kind: 'dravanti', text: 'Ferma Celso Dravanti' },
+    rows: rows(`
+      -- -- 5p 6F 5p 5p -- -- --
+      -- 4p 5p 5p 5p 4p 4R -- --
+      3R 4p 4p 5p 4p 4p 3p 3p --
+      3p 3p 4p 4s 4p 3p 3p 3e 3A
+      2e 3p 3p 3s 3s 3p 2p 2e 2e
+      2e 2e 2R 2s 3p 2p 2p 2n 2e
+      1A 1e 2e 2s 2s 2e 1R 1e 1e
+      -- 1e 1n 1s 1e 1e 1e 1e --
+      -- 0e 1e 1s 1s 0e 1e 0A --
+      -- -- 0e 0s 0e 0e -- -- --`),
+    heroes: [[3, 8], [4, 8], [2, 7], [4, 9], [3, 9]],
+    enemies: [
+      ['dravanti', 3, 1], ['guardia', 3, 4], ['guardia', 5, 4], ['balestriere', 1, 3], ['balestriere', 6, 3], ['scrivano', 4, 2],
+    ],
+    braziers: [[1, 4, true], [7, 4, true], [4, 1, true]],
+    waves: [{ turn: 3, text: 'La bruma scavalca il muro di cinta: non sta dalla parte di nessuno, ma ha scelto voi.', units: [['smemorato', 0, 5], ['smemorato', 8, 6]] }],
+    hints: { 1: 'Dravanti si nutre dei bracieri vicini. Per spegnerli prima di lui, basta una mano svelta: ora puoi usare Soffoca.' },
+    heroSkills: ['soffoca'],
+  },
+};

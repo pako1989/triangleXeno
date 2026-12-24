@@ -1,0 +1,11 @@
+{
+  "name": "lanterne-di-bruma",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gioco di ruolo tattico a turni, originale, per browser e telefono",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js"
+  }
+}
