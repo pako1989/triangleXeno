@@ -19,7 +19,9 @@ const store = {
   write(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* archivio non disponibile: si gioca senza salvataggio */ } },
 };
 const data = store.read();
-const opts = { music: true, sfx: true, fast: false, easy: false, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, ...data.opts };
+const opts = { music: true, sfx: true, fast: false, easy: false, look: 'auto', level: 0, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches, ...data.opts };
+const LOOKS = { auto: { name: 'automatica', level: null }, light: { name: 'leggera', level: 3 }, rich: { name: 'ricca', level: 0 } };
+if (!LOOKS[opts.look]) opts.look = 'auto';
 let game = data.game || null;
 const save = () => store.write({ opts, game });
 
@@ -29,7 +31,8 @@ let battle = null;
 async function ensureBoard() {
   if (board) return;
   const { Board } = await import('./view/board.js');
-  board = new Board($('#board'));
+  board = new Board($('#board'), { level: opts.level, onLevel: (n) => { opts.level = n; save(); } });
+  if (opts.look !== 'auto') board.setQuality(LOOKS[opts.look].level);
   board.speed = opts.fast ? 2 : 1;
   board.shakeOn = opts.shake;
   addEventListener('resize', () => { if (board.active) board.resize(); });
@@ -240,6 +243,14 @@ function menu() {
     ['Suoni', flip('sfx', () => setAudio('sfx', opts.sfx)), '', on(opts.sfx)],
     ['Animazioni veloci', flip('fast', () => { if (board) board.speed = opts.fast ? 2 : 1; }), '', on(opts.fast)],
     ['Scosse ai colpi', flip('shake', () => { if (board) board.shakeOn = opts.shake; }), '', on(opts.shake)],
+    ['Grafica', () => {
+      const names = Object.keys(LOOKS);
+      opts.look = names[(names.indexOf(opts.look) + 1) % names.length];
+      if (opts.look === 'auto') { opts.level = 0; if (board) board.pace.level = 0; }
+      board?.setQuality(LOOKS[opts.look].level);
+      save();
+      menu();
+    }, '', LOOKS[opts.look].name],
     ['Difficoltà', flip('easy'), '', opts.easy ? 'Racconto' : 'Tattica'],
     ['Come si gioca', help],
     ['Ricomincia la battaglia', () => { closeSheet(); go(game.node); }],

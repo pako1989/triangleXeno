@@ -5,6 +5,7 @@ import * as THREE from '../../vendor/three/three.module.min.js';
 import { neighbors, toWorld } from '../engine/hex.js';
 import { UNITS } from '../data/units.js';
 import { puppet } from './puppets.js';
+import { LEVELS, Pace } from './quality.js';
 
 const STEP = 0.46; // altezza di un livello
 const R = 0.985;
@@ -83,10 +84,9 @@ const cloudTexture = () => canvasTexture(256, 128, (g) => {
 });
 
 export class Board {
-  constructor(canvas) {
+  constructor(canvas, { level = 0, onLevel = () => {} } = {}) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
@@ -110,18 +110,46 @@ export class Board {
     this.scene.add(new THREE.HemisphereLight('#fff3e2', '#9b7fb8', 1.75));
     this.sun = new THREE.DirectionalLight('#fff0d2', 1.75);
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1536, 1536);
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target);
+    this.pace = new Pace(level);
+    this.auto = true;
+    this.onLevel = onLevel;
+    this.applyQuality();
     this.bindInput();
     this.clock = performance.now();
     const loop = (now) => {
       requestAnimationFrame(loop);
-      if (this.active && !document.hidden) this.frame(now);
-      else this.clock = now;
+      const gap = now - (this.lastTick ?? now);
+      this.lastTick = now;
+      if (!this.active || document.hidden) { this.clock = now; this.pace.reset(); return; }
+      if (this.moving) {
+        if (this.auto && this.pace.add(gap)) { this.applyQuality(); this.onLevel(this.pace.level); }
+      } else if (now - this.clock < 30) return; // a riposo bastano 30 fotogrammi al secondo
+      this.frame(now);
     };
     requestAnimationFrame(loop);
+  }
+
+  applyQuality() {
+    const { ratio, shadow } = LEVELS[this.pace.level];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratio));
+    this.sun.castShadow = shadow > 0;
+    if (shadow) {
+      this.sun.shadow.mapSize.set(shadow, shadow);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.resize();
+  }
+
+  /** null = automatica, altrimenti un livello fisso. */
+  setQuality(level) {
+    this.auto = level === null;
+    if (level !== null) this.pace.level = level;
+    this.pace.reset();
+    this.applyQuality();
   }
 
   // --- costruzione ---------------------------------------------------------
@@ -496,6 +524,8 @@ export class Board {
       if (Math.abs(d) > 0.004) { this.lit[i] += d * (1 - Math.exp(-dt / 160)); moving = true; } else this.lit[i] = this.litTo[i];
     });
     if (moving || this.lightDirty) this.paintLight();
+    this.moving = moving || this.tweens.size > 0 || this.trauma > 0 || this.touching
+      || Math.abs(this.yawTo - this.yaw) > 0.002 || Math.abs(this.distTo - this.dist) > 0.02 || this.look.distanceToSquared(this.lookTo) > 0.0004;
     this.lightDirty = false;
 
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw), V = new THREE.Vector3(), Z = new THREE.Vector3();
@@ -609,6 +639,7 @@ export class Board {
       try { el.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato */ }
       if (!pts.size) moved = 0;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.touching = this.moving = true;
       last = null;
     });
     el.addEventListener('pointermove', (e) => {
@@ -635,6 +666,7 @@ export class Board {
     });
     const up = (e) => {
       if (!pts.delete(e.pointerId)) return;
+      this.touching = pts.size > 0;
       last = null;
       if (e.type === 'pointerup' && !pts.size && moved <= 9) this.tap(e.clientX, e.clientY);
     };
@@ -669,6 +701,7 @@ export class Board {
   // --- animazioni ----------------------------------------------------------
 
   tween(ms, fn) {
+    this.moving = true;
     return new Promise((done) => this.tweens.add({ t: 0, ms, fn, done }));
   }
 
