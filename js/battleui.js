@@ -1,6 +1,7 @@
 // Dalla mano di chi gioca al motore: selezione, anteprime, conferme, turni.
 
 import { MAPS } from './data/maps.js';
+import { BANTER, occasion, pickLine } from './data/banter.js';
 import { ABILITIES } from './data/units.js';
 import { aiTurn } from './engine/ai.js';
 import * as B from './engine/battle.js';
@@ -40,6 +41,8 @@ export class BattleUI {
 
   async begin(S, fresh) {
     this.S = S;
+    this.said = new Set();
+    $('#quip').hidden = true;
     this.clear();
     $('#hud').hidden = false;
     this.board.active = true;
@@ -57,6 +60,7 @@ export class BattleUI {
   stop() {
     this.S = null;
     this.busy = false;
+    $('#quip').hidden = true;
     $('#hud').hidden = true;
     this.board.active = false;
   }
@@ -72,6 +76,27 @@ export class BattleUI {
     if (foe) d.className = 'foe';
     $('#banner').replaceChildren(d);
     return new Promise((r) => setTimeout(() => { d.remove(); r(); }, 1250 / this.board.speed));
+  }
+
+  /** Fa parlare qualcuno se gli eventi ne danno l'occasione: al massimo una battuta per volta. */
+  chatter(ev) {
+    const { S } = this;
+    const keys = ev.map((e) => occasion(e, S)).filter((k) => BANTER[k] && !this.said.has(k));
+    // Chi cade e chi arriva contano più del resto.
+    const key = keys.find((k) => k.includes(':')) || keys[0];
+    const line = key && pickLine(key, S);
+    if (!line) return;
+    this.said.add(key);
+    const [kind, text] = line;
+    const face = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+    face.getContext('2d').drawImage(bust(kind), 0, 0);
+    const p = document.createElement('p');
+    p.append(Object.assign(document.createElement('b'), { textContent: B.info({ kind }).name }), text);
+    const box = $('#quip');
+    box.replaceChildren(face, p);
+    box.hidden = false;
+    clearTimeout(this.quiet);
+    this.quiet = setTimeout(() => { box.hidden = true; }, 1700 + text.length * 45);
   }
 
   /** Il passo della guida ancora da fare, se la mappa ne ha una. */
@@ -225,6 +250,7 @@ export class BattleUI {
     this.board.clearMarks();
     this.render();
     await this.board.play(ev, sfx);
+    this.chatter(ev);
     this.board.sync(this.S);
     this.busy = false;
   }
@@ -268,19 +294,23 @@ export class BattleUI {
       if (e.t === 'say') this.showHint(e.text);
       await this.board.playOne(e, sfx);
     }
+    this.chatter(start);
     for (const u of B.alive(S, 'enemy')) {
       if (this.S !== S) return;
       if (S.over || u.hp <= 0) continue;
       const ev = aiTurn(S, u);
       B.checkEnd(S);
       await this.board.play(ev, sfx);
+      this.chatter(ev);
       if (ev.length) await new Promise((r) => setTimeout(r, 140 / this.board.speed));
     }
     if (this.S !== S) return;
     this.busy = false;
     if (await this.finished()) return;
     this.busy = true;
-    await this.board.play(B.startPlayerPhase(S), sfx);
+    const dawn = B.startPlayerPhase(S);
+    await this.board.play(dawn, sfx);
+    this.chatter(dawn);
     this.busy = false;
     if (await this.finished()) return;
     this.board.sync(S);

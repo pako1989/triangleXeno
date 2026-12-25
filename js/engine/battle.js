@@ -402,7 +402,7 @@ export function startEnemyPhase(S) {
   for (const wave of MAPS[S.mapId].waves.filter((x) => x.turn === S.turn)) {
     // Chi è in squadra può convincere i rinforzi a restare in disparte.
     if (wave.calm && alive(S, 'hero').some((u) => u.kind === wave.calm.kind)) {
-      ev.push({ t: 'say', text: wave.calm.text });
+      ev.push({ t: 'say', text: wave.calm.text, calm: true });
       continue;
     }
     ev.push({ t: 'say', text: wave.text });

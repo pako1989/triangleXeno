@@ -13,12 +13,15 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 ## Prossimi miglioramenti
 
 - [ ] Far provare la nuova battaglia finale a una persona: con Eco le simulazioni la perdono, ma l'IA non usa Varco, Ripiega, Fune e Semina luce.
-- [ ] Battute brevi durante le battaglie, all'arrivo dei rinforzi o quando un eroe cade.
 - [ ] Rendere utili più spesso le abilità meno scelte (Fune d'aquilone, Ripiega, Contrordine).
 - [ ] Confermare su un telefono vero che la grafica automatica scenda quando serve e non troppo presto.
 - [ ] Riascoltare l'equilibrio tra musica e suoni.
 
 ## Registro
+
+### Giro 7, 25 dicembre 2026
+
+- I personaggi parlano durante le battaglie: rinforzi, cadute, spinte nel vuoto, esplosioni, bracieri. Una battuta per occasione, senza fermare il gioco. I testi stanno in `js/data/banter.js`.
 
 ### Giro 6, 25 dicembre 2026
 

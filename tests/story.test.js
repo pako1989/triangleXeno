@@ -39,3 +39,13 @@ test('la guida della prima battaglia si può davvero seguire', async () => {
   assert.ok(B.move(S, tobia, at(walk.at)), 'Tobia non arriva alla casella indicata');
   assert.ok(B.act(S, tobia, 'accendi', at(light.at)), 'il braciere indicato non si accende');
 });
+
+test('le battute hanno voci esistenti, coprono i rinforzi e non fanno parlare chi è caduto', async () => {
+  const { BANTER, occasion, pickLine } = await import('../js/data/banter.js');
+  for (const [key, lines] of Object.entries(BANTER)) for (const [who, text] of lines) assert.ok(UNITS[who] && text.length < 75, `${key}: ${who}`);
+  for (const [id, m] of Object.entries(MAPS)) if (m.waves.length) assert.ok(BANTER[`wave:${id}`], id);
+  const S = { mapId: 'ponte', units: [{ id: 1, kind: 'tobia', side: 'hero', hp: 0 }, { id: 2, kind: 'isotta', side: 'hero', hp: 5 }] };
+  assert.equal(pickLine(occasion({ t: 'die', id: 1 }, S), S)[0], 'isotta');
+  assert.equal(pickLine('fall', S)[0], 'isotta');
+  assert.equal(pickLine('blaze', S), null);
+});
