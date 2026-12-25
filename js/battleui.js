@@ -301,7 +301,7 @@ export class BattleUI {
     sfx(S.over === 'won' ? 'win' : 'lose');
     await this.banner(S.over === 'won' ? 'Vittoria' : 'La lanterna si spegne', S.over !== 'won');
     this.busy = false;
-    this.onEnd(S.over);
+    this.onEnd(S.over, S);
     return true;
   }
 

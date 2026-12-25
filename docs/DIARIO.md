@@ -16,11 +16,14 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 - [ ] Battute brevi durante le battaglie, all'arrivo dei rinforzi o quando un eroe cade.
 - [ ] Rendere utili più spesso le abilità meno scelte (Fune d'aquilone, Ripiega, Contrordine).
 - [ ] Una mappa nuova con una regola tutta sua, per esempio lanterne che si spostano.
-- [ ] Riepilogo a fine battaglia e obiettivi facoltativi.
 - [ ] Confermare su un telefono vero che la grafica automatica scenda quando serve e non troppo presto.
 - [ ] Riascoltare l'equilibrio tra musica e suoni.
 
 ## Registro
+
+### Giro 5, 25 dicembre 2026
+
+- Riepilogo dopo ogni vittoria e due obiettivi facoltativi per mappa, visibili anche nel menu di pausa. Ognuno vale una fiamma in più all'inizio della battaglia dopo.
 
 ### Giro 4, 25 dicembre 2026
 

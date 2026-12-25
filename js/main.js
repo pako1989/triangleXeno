@@ -2,7 +2,7 @@
 
 import { START, STORY } from './data/story.js';
 import { BOONS, UNITS } from './data/units.js';
-import { createBattle } from './engine/battle.js';
+import { createBattle, extras } from './engine/battle.js';
 import { BattleUI } from './battleui.js';
 import { backdrop } from './view/backdrop.js';
 import { puppet } from './view/puppets.js';
@@ -38,7 +38,7 @@ async function ensureBoard() {
   addEventListener('resize', () => { if (board.active) board.resize(); });
   battle = new BattleUI(board, {
     onSave: (S) => { game.battle = S; save(); },
-    onEnd: (result) => (result === 'won' ? go(STORY[game.node].next) : defeat()),
+    onEnd: (result, S) => (result === 'won' ? victory(S) : defeat()),
   });
 }
 
@@ -170,7 +170,30 @@ async function playBattle(n) {
   $('#loading').hidden = true;
   const fresh = !game.battle;
   const party = typeof n.party === 'function' ? n.party(game.flags) : n.party;
-  await battle.begin(game.battle || createBattle(n.map, party, { boons: game.boons, easy: opts.easy }), fresh);
+  await battle.begin(game.battle || createBattle(n.map, party, { boons: game.boons, easy: opts.easy, extraFlame: game.bonus || 0 }), fresh);
+}
+
+function goalList(list) {
+  const ul = el('ul', 'goals');
+  for (const g of list) ul.append(el('li', g.done ? 'done' : '', g.text));
+  return ul;
+}
+
+function victory(S) {
+  const list = extras(S);
+  // Il premio vale solo per la battaglia che segue.
+  game.bonus = list.filter((g) => g.done).length;
+  game.node = STORY[game.node].next;
+  game.battle = null;
+  save();
+  const more = STORY[game.node].next === 'fine'
+    ? 'La strada finisce qui: resta una sola scelta.'
+    : game.bonus
+      ? `La prossima battaglia comincia con ${game.bonus} ${game.bonus === 1 ? 'fiamma' : 'fiamme'} in più.`
+      : 'Ogni obiettivo raggiunto regala una fiamma per la battaglia dopo.';
+  openSheet('Vittoria', [['Continua', () => { closeSheet(); enter(); }, 'main']], [
+    el('p', '', S.turn === 1 ? 'Vinta in un solo turno.' : `Vinta in ${S.turn} turni.`), goalList(list), el('p', '', more),
+  ], true);
 }
 
 function defeat() {
@@ -178,7 +201,7 @@ function defeat() {
     ['Riprova la battaglia', () => { closeSheet(); go(game.node); }, 'main'],
     ...(opts.easy ? [] : [['Riprova in modalità Racconto', () => { opts.easy = true; closeSheet(); go(game.node); }]]),
     ['Torna al titolo', () => { closeSheet(); game.battle = null; save(); title(); }],
-  ], [el('p', '', 'Senza Nerea la bruma sale fino in cima. Per fortuna questa è solo una versione della storia.')]);
+  ], [el('p', '', 'Senza Nerea la bruma sale fino in cima. Per fortuna questa è solo una versione della storia.')], true);
 }
 
 // --- titolo e menu ----------------------------------------------------------
@@ -219,7 +242,8 @@ function begin(easy) {
   enter();
 }
 
-function openSheet(head, buttons, body = []) {
+function openSheet(head, buttons, body = [], hold = false) {
+  sheet.dataset.hold = hold ? 'yes' : '';
   const d = el('div');
   d.append(el('h2', '', head), ...body);
   for (const [text, run, cls = '', value] of buttons) {
@@ -255,7 +279,7 @@ function menu() {
     ['Come si gioca', help],
     ['Ricomincia la battaglia', () => { closeSheet(); go(game.node); }],
     ['Torna al titolo', () => { closeSheet(); title(); }],
-  ]);
+  ], battle?.S ? [el('p', '', 'Obiettivi facoltativi: ognuno vale una fiamma in più nella battaglia dopo.'), goalList(extras(battle.S))] : []);
 }
 
 function help() {
@@ -274,7 +298,7 @@ function help() {
 }
 
 $('#menuBtn').onclick = menu;
-sheet.addEventListener('click', (e) => { if (e.target === sheet && game?.battle?.over !== 'lost') closeSheet(); });
+sheet.addEventListener('click', (e) => { if (e.target === sheet && !sheet.dataset.hold) closeSheet(); });
 addEventListener('pointerdown', unlock, { capture: true });
 addEventListener('keydown', unlock, { capture: true });
 setAudio('music', opts.music);

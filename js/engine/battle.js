@@ -8,7 +8,7 @@ import { MAPS } from '../data/maps.js';
 const SOLID = 'CARF';
 export const MAX_FLAME = 10;
 
-export function createBattle(mapId, party, { boons = [], easy = false } = {}) {
+export function createBattle(mapId, party, { boons = [], easy = false, extraFlame = 0 } = {}) {
   const map = MAPS[mapId];
   const w = map.rows[0].length;
   const S = {
@@ -16,7 +16,7 @@ export function createBattle(mapId, party, { boons = [], easy = false } = {}) {
     tiles: map.rows.flat().map((c) => (c === '--' ? null : { h: +c[0], t: c[1] })),
     units: [], braziers: map.braziers.map(([x, y, lit]) => ({ i: y * w + x, lit })),
     learned: [], seeds: [], turn: 1, phase: 'player', over: null, easy, nextId: 1,
-    flame: 4 + boons.reduce((n, b) => n + (BOONS[b].flame || 0), 0),
+    falls: 0, flame: 4 + extraFlame + boons.reduce((n, b) => n + (BOONS[b].flame || 0), 0),
   };
   party.forEach((kind, n) => {
     const [x, y] = map.heroes[n];
@@ -255,6 +255,7 @@ function shove(S, v, dir, steps, ev) {
     if (to < 0 || !S.tiles[to]) {
       if (v.side === 'enemy' && !info(v).boss) {
         ev.push({ t: 'fall', id: v.id, dir });
+        S.falls = (S.falls || 0) + 1;
         v.hp = 0;
         ev.push({ t: 'die', id: v.id, quiet: true });
       } else hurt(S, v, 8, ev, { note: 'Si aggrappa al bordo' });
@@ -327,6 +328,21 @@ export function act(S, u, ab, target) {
   ev.push(lightEvent(S));
   checkEnd(S);
   return ev;
+}
+
+// --- obiettivi facoltativi ---------------------------------------------------
+
+const EXTRAS = {
+  salvi: { text: () => 'Nessun eroe fuori gioco', done: (S) => S.units.every((u) => u.side !== 'hero' || u.hp > 0) },
+  bracieri: { text: () => 'Tutti i bracieri accesi alla vittoria', done: (S) => S.braziers.every((b) => b.lit) },
+  dirupo: { text: () => 'Un nemico spinto oltre il bordo', done: (S) => S.falls > 0 },
+  svelti: { text: (map) => `Vittoria entro il turno ${map.fast}`, done: (S, map) => S.turn <= map.fast },
+};
+
+/** Obiettivi facoltativi della mappa, con lo stato attuale. */
+export function extras(S) {
+  const map = MAPS[S.mapId];
+  return map.extras.map((id) => ({ id, text: EXTRAS[id].text(map), done: !!EXTRAS[id].done(S, map) }));
 }
 
 // --- turni -----------------------------------------------------------------

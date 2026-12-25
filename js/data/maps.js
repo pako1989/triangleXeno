@@ -8,6 +8,7 @@ export const MAPS = {
   terrazze: {
     name: 'Le terrazze di Pietrachiara',
     goal: { type: 'tutti', text: 'Sconfiggi tutte le creature della bruma' },
+    extras: ['salvi', 'bracieri'],
     rows: rows(`
       -- 5C 5e 5C 5p 5C 5A -- --
       5A 4e 4e 4s 4s 4e 4e 5R --
@@ -41,6 +42,7 @@ export const MAPS = {
   ponte: {
     name: 'Il ponte dei carrettieri',
     goal: { type: 'carri', text: "Distruggi i 3 carri d'olio" },
+    extras: ['salvi', 'dirupo'],
     rows: rows(`
       4A 4e 4e 3e -- -- 3e 4e 4A
       4e 4e 3e 3n -- -- 3e 3e 4R
@@ -65,6 +67,8 @@ export const MAPS = {
   borgo: {
     name: 'Il borgo sommerso',
     goal: { type: 'fuochi', text: 'Tieni accesi tutti e 3 i bracieri fino alla fine del turno nemico' },
+    extras: ['salvi', 'svelti'],
+    fast: 7,
     rows: rows(`
       -- 3C 2e 2p 3C 2e 3A 3e --
       3A 2e 2e 2p 2p 2e 2e 3e 3e
@@ -88,6 +92,8 @@ export const MAPS = {
   faro: {
     name: 'La cima del Faro Madre',
     goal: { type: 'capo', kind: 'dravanti', text: 'Ferma Celso Dravanti' },
+    extras: ['salvi', 'svelti'],
+    fast: 7,
     rows: rows(`
       -- -- 5p 6F 5p 5p -- -- --
       -- 4p 5p 5p 5p 4p 4R -- --

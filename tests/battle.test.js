@@ -169,3 +169,26 @@ test('con Eco in squadra la bruma non attacca al Faro', () => {
   assert.equal(count('eco'), 0);
   assert.equal(count('livia'), 2);
 });
+
+test('gli obiettivi facoltativi seguono la partita, anche nei salvataggi vecchi', () => {
+  const S = make('ponte');
+  delete S.falls;
+  const state = () => Object.fromEntries(B.extras(S).map((g) => [g.id, g.done]));
+  assert.deepEqual(state(), { salvi: true, dirupo: false });
+  const at = (x, y) => y * S.w + x;
+  const [t, g] = [unit(S, 'tobia'), unit(S, 'guardia')];
+  // Sul bordo della strada: la guardia ha il vuoto alle spalle.
+  t.i = at(3, 6 - 3); g.i = -1;
+  for (const spot of S.tiles.keys()) {
+    for (const n of neighbors(S.w, S.h, spot)) {
+      if (g.hp === 0 || !B.isFree(S, spot) || !B.isFree(S, n) || Math.abs(S.tiles[spot].h - S.tiles[n].h) > 2) continue;
+      t.i = spot; g.i = n; g.hp = g.max; t.acted = false; S.flame = 9;
+      B.act(S, t, 'spallata', n);
+      if (g.hp > 0) { t.i = at(3, 3); g.i = -1; }
+    }
+  }
+  assert.equal(state().dirupo, true);
+  unit(S, 'isotta').hp = 0;
+  assert.equal(state().salvi, false);
+  assert.equal(B.createBattle('faro', PARTY.faro, { extraFlame: 2 }).flame, 6);
+});
