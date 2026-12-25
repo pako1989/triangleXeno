@@ -219,3 +219,35 @@ test('se il lume si spegne la battaglia è persa', () => {
   unit(S, 'lume').hp = 0;
   assert.equal(B.checkEnd(S), 'lost');
 });
+
+test('l’anteprima completa coincide con il risultato e non tocca la battaglia', () => {
+  let seen = 0; let pushed = 0; let around = 0;
+  for (const id of Object.keys(MAPS)) {
+    const S = make(id);
+    for (let turn = 0; turn < 5 && !S.over; turn++) {
+      S.flame = 10;
+      for (const u of B.alive(S, 'hero')) {
+        for (const ab of B.abilitiesOf(u)) for (const target of B.targets(S, u, ab)) {
+          const v = B.unitAt(S, target);
+          if (!v || v.side === 'hero' || B.blocked(S, u, ab)) continue;
+          const before = JSON.stringify(S);
+          const all = B.outcome(S, u, ab, target);
+          assert.equal(JSON.stringify(S), before);
+          const T = JSON.parse(before);
+          B.act(T, B.byId(T, u.id), ab, target);
+          const end = B.byId(T, v.id);
+          assert.equal(v.hp - all.lose, end.hp);
+          assert.equal(all.to ?? v.i, end.i);
+          for (const x of all.others) assert.equal(x.unit.hp - x.lose, B.byId(T, x.unit.id).hp);
+          seen++; pushed += all.to !== null; around += all.others.length > 0;
+        }
+        if (!S.over) aiTurn(S, u);
+      }
+      if (S.over) break;
+      B.startEnemyPhase(S);
+      for (const u of B.alive(S, 'enemy')) if (!S.over && u.hp > 0) aiTurn(S, u);
+      if (!S.over) B.startPlayerPhase(S);
+    }
+  }
+  assert.ok(seen > 30 && pushed > 0 && around > 0, `${seen} ${pushed} ${around}`);
+});

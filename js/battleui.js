@@ -357,7 +357,11 @@ export class BattleUI {
         const a = ABILITIES[aim];
         const [lo, hi] = B.rangeOf(sel, aim);
         board.mark('range', S.tiles.map((t, i) => i).filter((i) => S.tiles[i] && distance(S.w, i, sel.i) <= hi && distance(S.w, i, sel.i) >= lo && !list.includes(i)));
-        board.mark(a.power && a.target === 'enemy' ? 'target' : 'help', shot ? [shot.target] : list);
+        const all = shot && B.outcome(S, sel, aim, shot.target);
+        if (shot) shot.all = all;
+        board.mark(shot || (a.power && a.target === 'enemy') ? 'target' : 'help', shot ? [shot.target, ...all.others.map((x) => x.unit.i)] : list);
+        // Dove finisce chi viene spinto o tirato.
+        if (all && all.to !== null && !all.kills) board.mark('help', [all.to]);
       } else {
         if (!sel.moved) board.mark('move', [...B.reachable(S, sel).keys()].filter((i) => i !== sel.i));
         if (!sel.acted) board.mark('target', B.targets(S, sel, 'attacco'));
@@ -425,15 +429,23 @@ export class BattleUI {
   }
 
   duel(v) {
-    const { p } = this.shot;
+    const { p, all } = this.shot;
     const a = ABILITIES[this.aim];
-    const mods = p.parts.map(([l, x]) => `<span class="${x > 0 ? 'plus' : 'minus'}">${l} ${pct(x)}</span>`).join('');
+    const mods = p.parts.map(([l, x]) => `<span class="${x > 0 ? 'plus' : 'minus'}">${l} ${pct(x)}</span>`).join('')
+      + all.notes.map(([l, n]) => `<span class="plus">${l} −${n}</span>`).join('');
+    const names = (side) => all.others.filter((x) => (x.unit.side === 'hero') === side)
+      .map((x) => `${B.info(x.unit).name} −${x.lose}${x.kills ? ' (fuori gioco)' : ''}`).join(', ');
+    const foes = names(false);
+    const mates = [names(true), all.counter && !p.counter ? `${this.selName()} −${all.counter}` : ''].filter(Boolean).join(', ');
     const extra = [
       p.turns ? 'Il colpo lo ferma a metà vita, e la corona divampa.' : '',
-      p.kills ? 'Il colpo lo mette fuori gioco.' : p.counter ? `Risponde al colpo: ${this.selName()} perde ${p.counter}.` : 'Non può rispondere.',
-      a.push ? 'Poi viene spinto indietro.' : '', a.splash ? 'Colpisce anche chi gli sta attorno.' : '', a.stun && !B.info(v).boss ? 'Perde il prossimo turno.' : '',
+      all.falls ? 'Vola oltre il bordo: fuori gioco.' : all.kills ? 'Il colpo lo mette fuori gioco.' : p.counter ? `Risponde al colpo: ${this.selName()} perde ${p.counter}.` : 'Non può rispondere.',
+      !all.kills && (a.push || a.pull) ? (all.to === null ? 'Non si sposta.' : 'La casella gialla segna dove finisce.') : '',
+      foes ? `Colpisce anche: ${foes}.` : '',
+      a.stun && !all.kills && !B.info(v).boss && !B.info(v).object ? 'Perde il prossimo turno.' : '',
     ].filter(Boolean).join(' ');
-    return `<div class="duel">${this.head(v, p.dmg)}<div class="big">−${p.dmg}<small>danno</small></div></div><div class="mods">${mods}</div><p class="tip">${extra}</p>
+    const alarm = mates || all.defeat ? `<p class="tip alarm">${mates ? `Attenzione, ferisce anche i tuoi: ${mates}.` : ''}${all.defeat ? ' Con questo colpo perdi la battaglia.' : ''}</p>` : '';
+    return `<div class="duel">${this.head(v, all.lose)}<div class="big">−${all.lose}<small>danno</small></div></div><div class="mods">${mods}</div><p class="tip">${extra}</p>${alarm}
       <div class="acts"><button data-do="back">Indietro</button><button class="main" data-do="fire">${a.name}${a.cost ? `<small>${a.cost} ${a.cost === 1 ? 'fiamma' : 'fiamme'}</small>` : ''}</button></div>`;
   }
 

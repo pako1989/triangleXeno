@@ -334,6 +334,29 @@ export function act(S, u, ab, target) {
   return ev;
 }
 
+/** Tutto ciò che un colpo provocherà, spinte ed esplosioni comprese: lo gioca su una copia della battaglia. */
+export function outcome(S, u, ab, target) {
+  const T = JSON.parse(JSON.stringify(S));
+  const v = unitAt(S, target);
+  const ev = v && act(T, byId(T, u.id), ab, target);
+  if (!ev) return null;
+  const lost = S.units
+    .map((x) => ({ unit: x, lose: x.hp - byId(T, x.id).hp, kills: x.hp > 0 && byId(T, x.id).hp <= 0 }))
+    .filter((x) => x.lose > 0);
+  const end = byId(T, v.id);
+  return {
+    lose: v.hp - end.hp,
+    kills: end.hp <= 0,
+    falls: ev.some((e) => e.t === 'fall' && e.id === v.id),
+    to: end.i === v.i ? null : end.i,
+    // Danni in più dopo il colpo: cadute e urti.
+    notes: ev.filter((e) => e.t === 'damage' && e.id === v.id && e.note).map((e) => [e.note, e.amount]),
+    counter: lost.find((x) => x.unit.id === u.id)?.lose || 0,
+    others: lost.filter((x) => x.unit.id !== v.id && x.unit.id !== u.id),
+    defeat: T.over === 'lost',
+  };
+}
+
 // --- obiettivi facoltativi ---------------------------------------------------
 
 const EXTRAS = {

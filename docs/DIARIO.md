@@ -19,6 +19,10 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 
 ## Registro
 
+### Giro 8, 25 dicembre 2026
+
+- L'anteprima di un colpo ora mostra tutto quello che succederà: danno totale con cadute e urti, casella d'arrivo di chi viene spinto o tirato, danno a chi sta attorno, e un avviso in rosso se restano feriti i propri eroi. Il motore gioca il colpo su una copia della battaglia, quindi anteprima e risultato coincidono sempre: un test lo controlla.
+
 ### Giro 7, 25 dicembre 2026
 
 - I personaggi parlano durante le battaglie: rinforzi, cadute, spinte nel vuoto, esplosioni, bracieri. Una battuta per occasione, senza fermare il gioco. I testi stanno in `js/data/banter.js`.
