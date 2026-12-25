@@ -331,6 +331,25 @@ const DRAW = {
     }
   },
 
+  lume(k) {
+    k.glow(52, 62, 46);
+    k.line('M50 104V8', '#8a5534', 3.4);
+    k.cut('M53 10Q92 24 88 58L53 52Z', '#e0573b');
+    k.cut('M53 24Q74 32 89 44L88 58L53 52Z', '#f2b632');
+    k.line('M62 36l14 6M60 44l10 3', PAPER, 1.3, [3, 3]);
+    k.cut('M47 14Q22 26 20 50L47 50Z', '#2f9a94');
+    k.cut('M28 60H72L78 66L70 98H30L22 66Z', '#5a3326');
+    k.cut('M31 67H47V93H34Z', '#ffd873', { shade: 0 });
+    k.cut('M53 67H69L66 93H53Z', '#ffc94f', { shade: 0 });
+    k.cut('M50 72q8 9 0 18q-8 -8 0 -18Z', '#ff7a2f', { shade: 0 });
+    k.cut('M16 98H84L78 108H22Z', '#8a5534');
+    for (const x of [32, 68]) {
+      k.cut(k.oval(x, 112, 11), '#54301f');
+      k.cut(k.oval(x, 112, 7), '#e8d6a9');
+      k.line(`M${x - 6} 112h12M${x} 106v12`, '#54301f', 1.8);
+    }
+  },
+
   orsola(k) {
     k.cut('M32 58Q50 50 68 58Q80 92 82 122H18Q22 92 32 58Z', '#a8322a');
     k.cut('M42 57h17l6 65h-29Z', '#f0dfc0');
@@ -392,9 +411,10 @@ export function bust(kind, size = 128) {
   const src = puppet(kind, 420);
   const out = document.createElement('canvas');
   out.width = out.height = size;
-  const wide = kind === 'carro' ? 1 : 0.62;
+  const object = kind === 'carro' || kind === 'lume';
+  const wide = object ? 1 : 0.62;
   const s = src.width * wide;
-  out.getContext('2d').drawImage(src, (src.width - s) * 0.52, kind === 'carro' ? 90 : 34, s, s, 0, 0, size, size);
+  out.getContext('2d').drawImage(src, (src.width - s) * 0.52, object ? 90 : 34, s, s, 0, 0, size, size);
   cache.set(key, out);
   return out;
 }

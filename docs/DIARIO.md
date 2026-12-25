@@ -15,11 +15,15 @@ Il gioco cresce a giri: ogni giro sceglie il miglioramento più utile, lo costru
 - [ ] Far provare la nuova battaglia finale a una persona: con Eco le simulazioni la perdono, ma l'IA non usa Varco, Ripiega, Fune e Semina luce.
 - [ ] Battute brevi durante le battaglie, all'arrivo dei rinforzi o quando un eroe cade.
 - [ ] Rendere utili più spesso le abilità meno scelte (Fune d'aquilone, Ripiega, Contrordine).
-- [ ] Una mappa nuova con una regola tutta sua, per esempio lanterne che si spostano.
 - [ ] Confermare su un telefono vero che la grafica automatica scenda quando serve e non troppo presto.
 - [ ] Riascoltare l'equilibrio tra musica e suoni.
 
 ## Registro
+
+### Giro 6, 25 dicembre 2026
+
+- Battaglia nuova prima del Faro: «La scala dei portatori». Un lume a vela sale da solo di 3 caselle a turno lungo una strada segnata, si ferma se qualcuno è in mezzo e, se si spegne, si perde. Con una scena che lo presenta.
+- Le partite simulate la vincono in 7 o 8 turni. Chi ha già superato quel punto la vede in una partita nuova.
 
 ### Giro 5, 25 dicembre 2026
 

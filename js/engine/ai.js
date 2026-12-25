@@ -4,7 +4,7 @@
 import { distance, neighbors } from './hex.js';
 import { MAPS } from '../data/maps.js';
 import { ABILITIES } from '../data/units.js';
-import { abilitiesOf, act, alive, blocked, brazierAt, info, isLit, move, preview, reachable, targets, unitAt, upkeep } from './battle.js';
+import { abilitiesOf, act, alive, blocked, brazierAt, escortOf, info, isLit, move, preview, reachable, targets, unitAt, upkeep } from './battle.js';
 
 const SKIP = new Set(['ripiega', 'varco', 'ordine', 'semina', 'fune']);
 
@@ -42,6 +42,7 @@ function scoreAction(S, u, ab, target, from) {
     let s = Math.min(p.dmg, p.target.hp) + (p.kills ? 12 : 0) - p.counter * 0.6 - a.cost * 1.5;
     if (p.target.kind === 'nerea') s += 1;
     if (p.target.kind === 'carro') s += 8;
+    if (p.target.kind === 'lume') s += 2;
     if (goal === 'capo' && p.target.kind === 'dravanti') s += 8;
     if (a.stun) s += 5;
     if (a.push || a.splash) s += 2;
@@ -61,6 +62,7 @@ export function choose(S, u) {
   // Fuori dalla fase di assalto le scorte restano ai loro posti.
   const near = Math.min(...alive(S, u.side === 'enemy' ? 'hero' : 'enemy').map((x) => distance(S.w, x.i, u.i)));
   const holds = u.side === 'enemy' && (goal === 'carri' || goal === 'capo') && near > u.mov + info(u).range[1] + 1 && S.turn < 4;
+  const road = new Set(u.side === 'hero' ? escortOf(S)?.road : []);
   let best = { score: -Infinity, to: u.i, ab: null };
   for (const to of spots) {
     const d = dist.get(to) ?? 40;
@@ -73,6 +75,7 @@ export function choose(S, u) {
       const close = alive(S).filter((x) => x.side !== u.side && !info(x).object && distance(S.w, x.i, to) === 1).length;
       base -= close * 3;
     }
+    if (road.has(to)) base -= 14;
     if (u.side === 'hero') {
       const threats = alive(S, 'enemy').filter((x) => !info(x).object && distance(S.w, x.i, to) <= x.mov + info(x).range[1]).length;
       base -= threats * (u.kind === 'tobia' ? 0.8 : u.kind === 'nerea' ? 4 : 2);

@@ -30,6 +30,10 @@ export function createBattle(mapId, party, { boons = [], easy = false, extraFlam
     u.hp = u.max;
     if (map.heroSkills) u.skills = [...u.skills, ...map.heroSkills];
   });
+  if (map.escort) {
+    const [x, y] = map.escort.path[0];
+    addUnit(S, map.escort.kind, 'hero', y * w + x);
+  }
   for (const [kind, x, y] of map.enemies) addUnit(S, kind, 'enemy', y * w + x);
   return S;
 }
@@ -333,7 +337,7 @@ export function act(S, u, ab, target) {
 // --- obiettivi facoltativi ---------------------------------------------------
 
 const EXTRAS = {
-  salvi: { text: () => 'Nessun eroe fuori gioco', done: (S) => S.units.every((u) => u.side !== 'hero' || u.hp > 0) },
+  salvi: { text: () => 'Nessun eroe fuori gioco', done: (S) => S.units.every((u) => u.side !== 'hero' || u.hp > 0 || info(u).object) },
   bracieri: { text: () => 'Tutti i bracieri accesi alla vittoria', done: (S) => S.braziers.every((b) => b.lit) },
   dirupo: { text: () => 'Un nemico spinto oltre il bordo', done: (S) => S.falls > 0 },
   svelti: { text: (map) => `Vittoria entro il turno ${map.fast}`, done: (S, map) => S.turn <= map.fast },
@@ -345,6 +349,30 @@ export function extras(S) {
   return map.extras.map((id) => ({ id, text: EXTRAS[id].text(map), done: !!EXTRAS[id].done(S, map) }));
 }
 
+// --- scorta ------------------------------------------------------------------
+
+/** Chi va scortato e le caselle che gli restano da percorrere. */
+export function escortOf(S) {
+  const plan = MAPS[S.mapId].escort;
+  if (!plan) return null;
+  const unit = S.units.find((u) => u.kind === plan.kind);
+  const path = plan.path.map(([x, y]) => y * S.w + x);
+  return { unit, pace: plan.pace, road: path.slice(path.indexOf(unit.i) + 1) };
+}
+
+function advance(S) {
+  const e = escortOf(S);
+  if (!e || e.unit.hp <= 0) return [];
+  const path = [e.unit.i];
+  for (const i of e.road.slice(0, e.pace)) {
+    if (unitAt(S, i)) break;
+    path.push(i);
+  }
+  e.unit.i = path.at(-1);
+  if (path.length > 1) return [{ t: 'move', id: e.unit.id, path }];
+  return [{ t: 'stuck', id: e.unit.id }];
+}
+
 // --- turni -----------------------------------------------------------------
 
 export function checkEnd(S) {
@@ -353,12 +381,14 @@ export function checkEnd(S) {
   const foes = alive(S, 'enemy');
   const pending = MAPS[S.mapId].waves.some((w) => w.turn >= S.turn && !(w.turn === S.turn && S.phase === 'enemy'));
   const nerea = S.units.find((u) => u.kind === 'nerea');
-  if (nerea.hp <= 0) return (S.over = 'lost');
+  const escort = escortOf(S);
+  if (nerea.hp <= 0 || (escort && escort.unit.hp <= 0)) return (S.over = 'lost');
   const won = {
     tutti: () => !foes.length && !pending,
     carri: () => !foes.some((u) => u.kind === 'carro'),
     // I bracieri devono resistere a un intero turno nemico.
     fuochi: () => S.phase === 'player' && S.fresh && S.braziers.every((b) => b.lit),
+    scorta: () => !escort.road.length,
     capo: () => !foes.some((u) => u.kind === goal.kind),
   }[goal.type]();
   if (won) S.over = 'won';
@@ -397,10 +427,11 @@ export function startPlayerPhase(S) {
   S.seeds = S.seeds.filter((s) => --s.turns > 0);
   S.flame = Math.min(MAX_FLAME, S.flame + 2 + S.braziers.filter((b) => b.lit).length);
   for (const u of alive(S, 'hero')) { u.moved = u.acted = u.guard = false; }
+  const ev = advance(S);
   S.fresh = true;
   checkEnd(S);
   S.fresh = false;
-  return [{ t: 'phase', phase: 'player', turn: S.turn, flame: S.flame }, lightEvent(S)];
+  return [{ t: 'phase', phase: 'player', turn: S.turn, flame: S.flame }, ...ev, lightEvent(S)];
 }
 
 export const openingEvents = (S) => [lightEvent(S)];

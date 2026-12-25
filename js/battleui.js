@@ -139,7 +139,7 @@ export class BattleUI {
       return this.fire(at);
     }
     const u = i >= 0 ? B.unitAt(S, i) : null;
-    if (u?.side === 'hero') return this.select(u);
+    if (u?.side === 'hero' && !B.info(u).object) return this.select(u);
     if (u && this.sel && !this.sel.acted && B.targets(S, this.sel, 'attacco').includes(i)) {
       this.aim = 'attacco';
       this.shot = { target: i, p: B.preview(S, this.sel, 'attacco', i) };
@@ -168,7 +168,7 @@ export class BattleUI {
   }
 
   nextHero() {
-    const list = B.alive(this.S, 'hero').filter((u) => !u.acted || !u.moved);
+    const list = B.alive(this.S, 'hero').filter((u) => !B.info(u).object && (!u.acted || !u.moved));
     if (list.length) this.select(list[(list.indexOf(this.sel) + 1) % list.length]);
   }
 
@@ -199,7 +199,7 @@ export class BattleUI {
       return this.render();
     }
     if (what === 'end') {
-      const left = B.alive(S, 'hero').filter((u) => !u.acted).length;
+      const left = B.alive(S, 'hero').filter((u) => !u.acted && !B.info(u).object).length;
       if (left && !this.sure) { this.sure = true; return this.render(); }
       return this.endTurn();
     }
@@ -312,10 +312,14 @@ export class BattleUI {
     if (!S) return;
     const map = MAPS[S.mapId];
     const done = S.braziers.filter((b) => b.lit).length;
-    const count = { fuochi: ` (${done} di 3)`, carri: ` (ne restano ${B.alive(S, 'enemy').filter((u) => u.kind === 'carro').length})` }[map.goal.type] || '';
+    const escort = B.escortOf(S);
+    const count = {
+      scorta: escort ? (escort.road.length === 1 ? ' (manca 1 casella)' : ` (mancano ${escort.road.length} caselle)`) : '',
+      fuochi: ` (${done} di 3)`, carri: ` (ne restano ${B.alive(S, 'enemy').filter((u) => u.kind === 'carro').length})` }[map.goal.type] || '';
     $('#goal').innerHTML = `<b>Turno ${S.turn}</b>${map.goal.text}${count}`;
 
     board.clearMarks();
+    if (escort && !this.busy) board.mark('road', escort.road);
     if (sel && !this.busy) {
       board.mark('pick', [sel.i]);
       if (aim) {
@@ -349,7 +353,7 @@ export class BattleUI {
     }
 
     const cost = aim ? ABILITIES[aim].cost : 0;
-    const heroes = B.alive(S, 'hero');
+    const heroes = B.alive(S, 'hero').filter((u) => !B.info(u).object);
     const idle = heroes.filter((u) => !u.acted).length;
     const flames = Array.from({ length: B.MAX_FLAME }, (_, n) => `<i class="${n < S.flame - cost ? 'on' : n < S.flame ? 'use' : ''}"></i>`).join('');
     let html = `<div class="bar"><div class="flames" role="img" aria-label="Fiamme: ${S.flame} su ${B.MAX_FLAME}">${flames}</div>
@@ -376,7 +380,7 @@ export class BattleUI {
 
   sheet(u) {
     const { S, aim } = this;
-    if (u.side === 'enemy') return `${this.head(u)}<p class="tip">${B.info(u).text}${B.info(u).object ? '' : ' Gli anelli rossi segnano dove può colpire.'}</p>`;
+    if (u.side === 'enemy' || B.info(u).object) return `${this.head(u)}<p class="tip">${B.info(u).text}${B.info(u).object ? '' : ' Gli anelli rossi segnano dove può colpire.'}</p>`;
     const near = B.targets(S, u, 'accendi').length > 0;
     const buttons = B.abilitiesOf(u)
       .filter((ab) => (ab !== 'accendi' || near) && (ab !== 'soffoca' || B.targets(S, u, ab).length))

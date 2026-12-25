@@ -38,7 +38,7 @@ async function ensureBoard() {
   addEventListener('resize', () => { if (board.active) board.resize(); });
   battle = new BattleUI(board, {
     onSave: (S) => { game.battle = S; save(); },
-    onEnd: (result, S) => (result === 'won' ? victory(S) : defeat()),
+    onEnd: (result, S) => (result === 'won' ? victory(S) : defeat(S)),
   });
 }
 
@@ -196,12 +196,13 @@ function victory(S) {
   ], true);
 }
 
-function defeat() {
+function defeat(S) {
+  const nerea = S.units.find((u) => u.kind === 'nerea').hp > 0;
   openSheet('La lanterna si è spenta', [
     ['Riprova la battaglia', () => { closeSheet(); go(game.node); }, 'main'],
     ...(opts.easy ? [] : [['Riprova in modalità Racconto', () => { opts.easy = true; closeSheet(); go(game.node); }]]),
     ['Torna al titolo', () => { closeSheet(); game.battle = null; save(); title(); }],
-  ], [el('p', '', 'Senza Nerea la bruma sale fino in cima. Per fortuna questa è solo una versione della storia.')], true);
+  ], [el('p', '', `${nerea ? 'Il lume a vela si è spento a metà della scala, e al buio non si sale.' : 'Senza Nerea la bruma sale fino in cima.'} Per fortuna questa è solo una versione della storia.`)], true);
 }
 
 // --- titolo e menu ----------------------------------------------------------

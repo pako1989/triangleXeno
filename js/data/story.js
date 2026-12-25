@@ -107,7 +107,23 @@ export const STORY = {
     next: 'dono',
   },
 
-  dono: { type: 'boon', bg: 'bivio', title: 'Una notte di riposo', text: 'Prima della salita c’è tempo per preparare una cosa sola.', next: 'vetta' },
+  dono: { type: 'boon', bg: 'bivio', title: 'Una notte di riposo', text: 'Prima della salita c’è tempo per preparare una cosa sola.', next: 'scala1' },
+
+  scala1: {
+    type: 'scene', chapter: 'Capitolo terzo', title: 'La scala dei portatori', bg: 'bivio', music: 'cammino',
+    left: ['nerea', 'isotta'], right: ['tobia', 'zenobio'],
+    lines: [
+      ['zenobio', 'Milleduecento gradini. I portatori d’olio li salivano ogni notte, prima che la bruma si prendesse la scala.'],
+      ['tobia', 'E adesso come si sale, a occhi chiusi?'],
+      ['isotta', 'Con questo. Un aquilone, quattro ruote e la lanterna di scorta. Il vento lo spinge in su, noi gli teniamo la strada libera.'],
+      ['nerea', 'E se si ferma?'],
+      ['isotta', 'Se si ferma, chi c’è davanti si sposta. Se si spegne, preferirei non saperlo.'],
+      ['tobia', 'Ha un nome?'],
+      ['isotta', '«Prototipo». Quello prima si chiamava «Ultimo tentativo».'],
+    ],
+    next: 'b25',
+  },
+  b25: { type: 'battle', map: 'scala', party: (f) => [...BASE, f.includes('borgo') ? 'eco' : 'livia'], music: 'bruma', next: 'vetta' },
 
   vetta: {
     type: 'scene', chapter: 'Capitolo terzo', title: 'Il Faro Madre', bg: 'faro', music: 'cammino',

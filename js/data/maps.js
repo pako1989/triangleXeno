@@ -89,6 +89,37 @@ export const MAPS = {
     hints: { 1: 'Non serve abbattere tutti: contano i bracieri. Ma ogni creatura rimasta proverà a spegnerli.' },
   },
 
+  scala: {
+    name: 'La scala dei portatori',
+    goal: { type: 'scorta', text: 'Porta il lume a vela in cima' },
+    extras: ['salvi', 'svelti'],
+    fast: 8,
+    rows: rows(`
+      -- -- 5p 5p 5p 5A -- -- --
+      -- 4e 4p 5s 5p 4e 4e -- --
+      3A 4e 4s 4s 4e 4e 3e 3R --
+      3e 3s 3s 3e 3n 3e 3e 3e 3e
+      2e 2s 2e 2C 2e 3e 2e 2e 2A
+      2e 2s 2s 2s 2s 2s 2e 2t 2t
+      1A 1e 1e 1n 1e 1s 1s 1t 1t
+      0e 1e 1R 1e 1e 1e 1s 1e 1C
+      -- 0e 0e 0s 0s 1s 1s 0e --
+      -- -- 0e 0s 0e 0e 0A -- --`),
+    heroes: [[3, 8], [5, 7], [4, 9], [3, 9], [4, 7]],
+    // Il lume percorre queste caselle, a partire dalla prima.
+    escort: { kind: 'lume', pace: 3, path: [[4, 8], [5, 8], [6, 8], [6, 7], [6, 6], [5, 6], [5, 5], [4, 5], [3, 5], [2, 5], [1, 5], [1, 4], [1, 3], [2, 3], [3, 2], [3, 1], [3, 0]] },
+    enemies: [['smemorato', 7, 5], ['smemorato', 3, 5], ['ululo', 5, 3], ['smemorato', 2, 3], ['colosso', 2, 2]],
+    braziers: [[6, 4, false], [0, 4, false]],
+    waves: [
+      { turn: 2, text: 'Qualcosa risale i gradini alle vostre spalle.', units: [['smemorato', 2, 9]] },
+      { turn: 4, text: 'La bruma prova a chiudere la scala!', units: [['smemorato', 0, 3], ['ululo', 6, 2]] },
+    ],
+    hints: {
+      1: 'Il lume a vela sale da solo all’inizio di ogni vostro turno. Tenetegli libera la strada e non lasciatelo spegnere.',
+      2: 'Chi sta vicino al lume combatte in luce: le creature della bruma lì sono fragili.',
+    },
+  },
+
   faro: {
     name: 'La cima del Faro Madre',
     goal: { type: 'capo', kind: 'dravanti', text: 'Ferma Celso Dravanti' },

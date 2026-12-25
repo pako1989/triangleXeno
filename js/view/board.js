@@ -392,6 +392,7 @@ export class Board {
     make('move', full, '#2fb5c4', 0.62, 0.02);
     make('target', full, '#e2472f', 0.72, 0.035);
     make('help', full, '#f2b632', 0.75, 0.035);
+    make('road', ring, '#fff3c4', 0.8, 0.025);
     make('range', ring, '#fbf1dc', 0.55, 0.03);
     make('threat', ring, '#e2472f', 0.7, 0.03);
     make('lesson', ring, '#f2b632', 1, 0.05);
@@ -423,7 +424,7 @@ export class Board {
       this.puppetTex.set(u.kind, t);
     }
     const map = this.puppetTex.get(u.kind);
-    const size = { colosso: 2.15, dravanti: 2.1, brasca: 2, carro: 1.6 }[u.kind] || 1.78;
+    const size = { colosso: 2.15, dravanti: 2.1, brasca: 2, carro: 1.6, lume: 1.9 }[u.kind] || 1.78;
     const g = new THREE.Group();
     const geo = new THREE.PlaneGeometry((size * src.width) / src.height, size).translate(0, size / 2 - size * 0.055, 0);
     const card = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide }));
@@ -542,7 +543,7 @@ export class Board {
     for (const p of this.puppets.values()) {
       p.g.rotation.y = this.yaw;
       if (!p.busy) {
-        p.pivot.rotation.z = Math.sin(t * 1.7 + p.phase) * (p.kind === 'carro' ? 0 : 0.025);
+        p.pivot.rotation.z = Math.sin(t * 1.7 + p.phase) * (UNITS[p.kind].object ? 0 : 0.025);
         p.pivot.scale.y = 1 + Math.sin(t * 2.3 + p.phase) * 0.012;
       }
       p.turn = (p.turn ?? p.face) + (p.face - (p.turn ?? p.face)) * k;
@@ -880,6 +881,11 @@ export class Board {
       case 'drain':
         sfx('snuff');
         await this.projectile(e.i, p.i, 'fire');
+        break;
+      case 'stuck':
+        this.focus(p.i);
+        this.onFloat(e.id, 'Strada chiusa', 'note');
+        await wait(500 / this.speed);
         break;
       case 'stun':
         this.onFloat(e.id, 'In ascolto…', 'note');

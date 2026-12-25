@@ -6,7 +6,7 @@ import { distance, neighbors } from '../js/engine/hex.js';
 import * as B from '../js/engine/battle.js';
 import { aiTurn } from '../js/engine/ai.js';
 
-const PARTY = { terrazze: ['nerea', 'tobia', 'zenobio', 'isotta'], ponte: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'], borgo: ['nerea', 'tobia', 'isotta', 'zenobio', 'eco'], faro: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'] };
+const PARTY = { terrazze: ['nerea', 'tobia', 'zenobio', 'isotta'], ponte: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'], borgo: ['nerea', 'tobia', 'isotta', 'zenobio', 'eco'], scala: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'], faro: ['nerea', 'tobia', 'isotta', 'zenobio', 'livia'] };
 const make = (id, o) => B.createBattle(id, PARTY[id], o);
 const unit = (S, kind) => S.units.find((u) => u.kind === kind);
 
@@ -191,4 +191,31 @@ test('gli obiettivi facoltativi seguono la partita, anche nei salvataggi vecchi'
   unit(S, 'isotta').hp = 0;
   assert.equal(state().salvi, false);
   assert.equal(B.createBattle('faro', PARTY.faro, { extraFlame: 2 }).flame, 6);
+});
+
+test('il lume a vela avanza, si ferma davanti a chi lo blocca e vince in cima', () => {
+  const S = make('scala');
+  const { path, pace } = MAPS.scala.escort;
+  const idx = path.map(([x, y]) => y * S.w + x);
+  for (let k = 1; k < idx.length; k++) {
+    assert.equal(distance(S.w, idx[k - 1], idx[k]), 1, `passo ${k} non adiacente`);
+    assert.ok(Math.abs(S.tiles[idx[k]].h - S.tiles[idx[k - 1]].h) <= 1, `gradino ${k} troppo alto`);
+    assert.ok(!'CARF'.includes(S.tiles[idx[k]].t) && !B.brazierAt(S, idx[k]));
+  }
+  const lume = unit(S, 'lume');
+  unit(S, 'tobia').i = idx[2];
+  B.startPlayerPhase(S);
+  assert.equal(lume.i, idx[1]);
+  B.startPlayerPhase(S);
+  assert.equal(lume.i, idx[1]);
+  S.units = S.units.filter((u) => u === lume || u.kind === 'nerea');
+  unit(S, 'nerea').i = 0 * S.w + 2;
+  for (let k = 0; k < Math.ceil(idx.length / pace) && !S.over; k++) B.startPlayerPhase(S);
+  assert.equal(S.over, 'won');
+});
+
+test('se il lume si spegne la battaglia è persa', () => {
+  const S = make('scala');
+  unit(S, 'lume').hp = 0;
+  assert.equal(B.checkEnd(S), 'lost');
 });
